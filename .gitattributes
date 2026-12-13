@@ -1,0 +1,9 @@
+*.swift text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+*.png binary
+*.icns binary
+Bundle/MarkdownRenderers/*.min.js -text -diff linguist-vendored
+Bundle/MarkdownRenderers/ThirdPartyNotices.txt -text -whitespace
+Bundle/ProviderMarks/* -text
+Bundle/ProviderMarks/Notices.txt -whitespace
