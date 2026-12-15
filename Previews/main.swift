@@ -88,6 +88,9 @@ if ProcessInfo.processInfo.environment["GLIDE_CAPTURE_PREVIEWS"] == "1" {
         app.appearance = window.appearance
         try capture(Panel(model:model),label:"工作台",name:name,dimensions:CGSize(width:940,height:618))
         try capture(Panel(model:model),label:"窄窗工作台",name:name,dimensions:CGSize(width:810,height:555))
+        let tasks = TaskListState(model.today,now:{ sampleDate })
+        try capture(TaskListView(state:tasks,book:model.today,close:{}).frame(width:510,height:340).background(GlideStyle.sidebar),label:"待办清单",name:name,dimensions:CGSize(width:510,height:340))
+        try capture(SetupPanel(model:model,shortcuts:model.shortcuts),label:"全局快捷键",name:name,dimensions:CGSize(width:644,height:574))
         try capture(JotForm(draft:JotDraft(nil,on:sampleDate),book:model.today,close:{},saved:{}).frame(width:490,height:210).background(GlideStyle.sidebar),label:"随手记",name:name,dimensions:CGSize(width:490,height:210))
         try renderWindowSelection(window,png:image,theme:name)
         try capture(scrollDemo(image),label:"滚动预览",name:name,dimensions:CGSize(width:762,height:476))

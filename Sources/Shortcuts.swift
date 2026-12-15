@@ -4,7 +4,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum ShortcutAction: UInt32, CaseIterable, Identifiable {
-    case history = 1, screenshot, ocr, search, shelf, selectionBar, upload, jot
+    // Persisted raw IDs 1…8 are shared with older builds and exported preferences.
+    case screenshot = 2, history = 1, tasks = 9, jot = 8, ocr = 3, shelf = 5
+    case writing = 10, search = 4, selectionBar = 6, upload = 7
+    static let core: Set<Self> = [.screenshot, .history, .tasks]
+    static let legacy: Set<Self> = Set(allCases.filter { $0.rawValue <= 8 })
     var id: Self { self }
     var name: String {
         switch self {
@@ -16,9 +20,27 @@ enum ShortcutAction: UInt32, CaseIterable, Identifiable {
         case .selectionBar: return "划词工具栏"
         case .upload: return "上传助手"
         case .jot: return "随手记"
+        case .tasks: return "待办清单"
+        case .writing: return "AI 写作"
         }
     }
     var original: KeyChord {
+        let letter: Int
+        switch self {
+        case .screenshot: letter = kVK_ANSI_X
+        case .history: letter = kVK_ANSI_V
+        case .tasks: letter = kVK_ANSI_L
+        case .jot: letter = kVK_ANSI_N
+        case .ocr: letter = kVK_ANSI_O
+        case .shelf: letter = kVK_ANSI_J
+        case .writing: letter = kVK_ANSI_A
+        case .search: letter = kVK_ANSI_K
+        case .selectionBar: letter = kVK_ANSI_D
+        case .upload: letter = kVK_ANSI_U
+        }
+        return KeyChord(code:UInt32(letter),mods:UInt32(shiftKey | cmdKey))
+    }
+    var legacyKey: KeyChord {
         let code: Int
         switch self {
         case .history: code = kVK_ANSI_V
@@ -29,12 +51,13 @@ enum ShortcutAction: UInt32, CaseIterable, Identifiable {
         case .selectionBar: code = kVK_ANSI_D
         case .upload: code = kVK_ANSI_U
         case .jot: code = kVK_ANSI_N
+        case .writing, .tasks: return original
         }
         return KeyChord(code: UInt32(code), mods: UInt32(controlKey | optionKey))
     }
 }
 
-struct KeyChord: Codable, Equatable {
+struct KeyChord: Codable, Hashable {
     let code: UInt32
     let mods: UInt32
     static let labels: [UInt32: String] = [
@@ -74,7 +97,8 @@ struct KeyChord: Codable, Equatable {
 }
 
 enum ShortcutScheme: String, CaseIterable, Identifiable {
-    case standard = "Glide 默认", mnemonic = "截图数字键"
+    case standard = "⇧⌘ · X / V / L", classic = "经典 ⌃⌥", mnemonic = "截图数字键"
+    var enabled: Set<ShortcutAction> { self == .standard ? ShortcutAction.core : ShortcutAction.legacy }
     var id: Self { self }
     func key(for action: ShortcutAction) -> KeyChord {
         if self == .mnemonic && action == .screenshot {
@@ -83,20 +107,42 @@ enum ShortcutScheme: String, CaseIterable, Identifiable {
         if self == .mnemonic && action == .ocr {
             return KeyChord(code: UInt32(kVK_ANSI_5), mods: UInt32(optionKey | shiftKey))
         }
-        return action.original
+        return self == .standard ? action.original : action.legacyKey
     }
 }
 
 final class ShortcutSettings: ObservableObject {
     private let prefs: UserDefaults
     @Published private(set) var keys: [ShortcutAction: KeyChord] = [:]
+    @Published private(set) var enabled: Set<ShortcutAction>
+    @Published private(set) var avoidConflicts: Bool
     @Published private(set) var editing: ShortcutAction?
     @Published private(set) var issue = ""
     @Published private(set) var unavailable = [ShortcutAction]()
+    @Published var showMore = false
     @Published var previewScheme = ShortcutScheme.standard
     @Published private(set) var pausedApps: [String: Set<UInt32>]
     private var foregroundID: String?
-    private var suspended: Set<UInt32> { foregroundID.flatMap { pausedApps[$0] } ?? [] }
+    private static let enabledKey = "enabledGlobalKeys.v2"
+    // Only yield a known conflicting chord, never every shortcut in a browser or editor.
+    // Hand-picked exceptions remain independent of this optional rule.
+    func suspended(_ action:ShortcutAction, chord:KeyChord, in app:String?) -> Bool {
+        guard let app else { return false }
+        if pausedApps[app]?.contains(action.rawValue) == true { return true }
+        guard avoidConflicts, chord.mods == UInt32(cmdKey | shiftKey) else { return false }
+        switch app {
+        case "com.microsoft.VSCode", "com.microsoft.VSCodeInsiders":
+            return [kVK_ANSI_X,kVK_ANSI_L,kVK_ANSI_K,kVK_ANSI_V].contains(Int(chord.code))
+        case "com.apple.Notes": return Int(chord.code) == kVK_ANSI_L
+        case "com.apple.finder": return [kVK_ANSI_N,kVK_ANSI_A,kVK_ANSI_D,kVK_ANSI_U,kVK_ANSI_K].contains(Int(chord.code))
+        default: return false
+        }
+    }
+    func setAvoidConflicts(_ value:Bool) {
+        avoidConflicts = value
+        prefs.set(value,forKey:"avoidShortcutConflicts")
+        foregroundChanged(foregroundID)
+    }
     private var refs: [ShortcutAction: EventHotKeyRef] = [:]
     private var handler: EventHandlerRef?
     private var monitor: Any?
@@ -105,15 +151,37 @@ final class ShortcutSettings: ObservableObject {
     init(preferences: UserDefaults) {
         prefs = preferences
         pausedApps = preferences.data(forKey: "shortcutPausedApps").flatMap { try? JSONDecoder().decode([String: Set<UInt32>].self, from: $0) } ?? [:]
-        let saved = prefs.data(forKey: "globalKeys").flatMap { try? JSONDecoder().decode([String: KeyChord].self, from: $0) } ?? [:]
+        avoidConflicts = prefs.bool(forKey:"avoidShortcutConflicts")
+        let saved = prefs.data(forKey:"globalKeys").flatMap { try? JSONDecoder().decode([String:KeyChord].self,from:$0) }
+        let stored = prefs.array(forKey:Self.enabledKey) as? [Int]
+        let existing = stored == nil && (saved != nil || prefs.object(forKey:"didFinishGuide") != nil ||
+            prefs.object(forKey:"guideProgress") != nil || prefs.object(forKey:"clipRich") != nil)
+        if let stored {
+            enabled = Set(stored.compactMap { UInt32(exactly:$0).flatMap(ShortcutAction.init(rawValue:)) })
+        } else {
+            enabled = existing ? ShortcutAction.legacy : ShortcutAction.core
+        }
         for action in ShortcutAction.allCases {
-            let chord = saved[String(action.rawValue)]
-            keys[action] = chord?.valid == true ? chord : action.original
+            let chord = saved?[String(action.rawValue)]
+            keys[action] = chord?.valid == true ? chord : (existing ? action.legacyKey : action.original)
         }
     }
-    func title(_ action: ShortcutAction) -> String { keys[action]?.title ?? action.original.title }
+    func configured(_ action:ShortcutAction) -> String { (keys[action] ?? action.original).title }
+    func hint(_ action:ShortcutAction) -> String? { enabled.contains(action) ? configured(action) : nil }
+    func title(_ action:ShortcutAction) -> String { hint(action) ?? "未启用" }
+    func menuTitle(_ action:ShortcutAction) -> String {
+        action.name + (hint(action).map { "　" + $0 } ?? "")
+    }
+    private func active(_ action:ShortcutAction) -> Bool {
+        enabled.contains(action) && !suspended(action,chord:keys[action] ?? action.original,in:foregroundID)
+    }
+    private func pressed(_ action:ShortcutAction) {
+        guard editing == nil, active(action), refs[action] != nil else { return }
+        invoke?(action)
+    }
     func install(_ target: @escaping (ShortcutAction) -> Void) {
         invoke = target
+        if prefs.object(forKey:Self.enabledKey) == nil { saveKeys() }
         if handler != nil { retryUnavailable(); return }
         var event = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         InstallEventHandler(GetApplicationEventTarget(), { _, event, info in
@@ -121,7 +189,7 @@ final class ShortcutSettings: ObservableObject {
             var id = EventHotKeyID()
             guard GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr,
                   id.signature == 0x4D4B4954, let action = ShortcutAction(rawValue: id.id) else { return OSStatus(eventNotHandledErr) }
-            Unmanaged<ShortcutSettings>.fromOpaque(info).takeUnretainedValue().invoke?(action)
+            Unmanaged<ShortcutSettings>.fromOpaque(info).takeUnretainedValue().pressed(action)
             return noErr
         }, 1, &event, Unmanaged.passUnretained(self).toOpaque(), &handler)
         retryUnavailable()
@@ -139,15 +207,15 @@ final class ShortcutSettings: ObservableObject {
         refs.removeAll()
     }
     func retryUnavailable() {
-        guard invoke != nil, editing == nil, refs.count < ShortcutAction.allCases.count else { return }
+        guard invoke != nil, editing == nil else { return }
         unavailable = ShortcutAction.allCases.filter { action in
-            !suspended.contains(action.rawValue) && refs[action] == nil && !register(action, keys[action] ?? action.original)
+            active(action) && refs[action] == nil && !register(action, keys[action] ?? action.original)
         }
         updated()
     }
     func foregroundChanged(_ identifier: String?) {
         foregroundID = identifier
-        for action in ShortcutAction.allCases where suspended.contains(action.rawValue) {
+        for action in ShortcutAction.allCases where !active(action) {
             if let ref = refs.removeValue(forKey: action) { UnregisterEventHotKey(ref) }
         }
         retryUnavailable()
@@ -159,13 +227,13 @@ final class ShortcutSettings: ObservableObject {
         prefs.set(try? JSONEncoder().encode(pausedApps), forKey: "shortcutPausedApps")
         foregroundChanged(foregroundID)
     }
-    func chooseAppToPause() {
+    func chooseAppToPause(_ action:ShortcutAction) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.applicationBundle]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.prompt = "暂停此应用中的截图快捷键"
+        panel.prompt = "暂停此应用中的“\(action.name)”"
         guard panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier else { return }
-        setPause(app: id, action: .screenshot, enabled: true)
+        setPause(app: id, action: action, enabled: true)
     }
     private func systemConflict(_ chord: KeyChord) -> String {
         let category: String
@@ -178,36 +246,64 @@ final class ShortcutSettings: ObservableObject {
         return "\(chord.title) 与已启用的系统快捷键冲突。可更换组合，或在系统设置 → 键盘 → 键盘快捷键中检查“\(category)”。"
     }
     @discardableResult func applyPreview() -> Bool {
-        apply(planned: Dictionary(uniqueKeysWithValues: ShortcutAction.allCases.map { ($0, previewScheme.key(for: $0)) }))
-    }
-    @discardableResult func apply(planned: [ShortcutAction: KeyChord]) -> Bool {
-        guard planned.count == ShortcutAction.allCases.count, planned.values.allSatisfy(\.valid) else { issue = "快捷键方案不完整。"; return false }
-        stopListening()
-        var additions: [ShortcutAction: EventHotKeyRef] = [:]
-        for action in ShortcutAction.allCases {
-            let chord = planned[action]!
-            if keys[action] == chord && refs[action] != nil { continue }
-            if chord.isSystemShortcut {
-                additions.values.forEach { UnregisterEventHotKey($0) }
-                issue = systemConflict(chord)
-                return false
+        // Keep inactive custom combinations around in case the user opts back in.
+        var plan = keys
+        if previewScheme == .standard {
+            for action in ShortcutAction.allCases where keys[action] == action.legacyKey {
+                plan[action] = action.original
             }
-            guard invoke != nil && !suspended.contains(action.rawValue) else { continue }
-            var ref: EventHotKeyRef?
-            let id = EventHotKeyID(signature: 0x4D4B4954, id: action.rawValue)
-            guard RegisterEventHotKey(chord.code, chord.mods, id, GetApplicationEventTarget(), UInt32(kEventHotKeyExclusive), &ref) == noErr, let ref else {
-                additions.values.forEach { UnregisterEventHotKey($0) }
-                issue = "\(chord.title) 未能注册。原组合已保留，可单独修改冲突项再应用。"
-                return false
-            }
-            additions[action] = ref
         }
-        for (action, ref) in additions {
-            if let old = refs.updateValue(ref, forKey: action) { UnregisterEventHotKey(old) }
+        for action in previewScheme.enabled { plan[action] = previewScheme.key(for:action) }
+        return apply(planned:plan,enabled:previewScheme.enabled)
+    }
+    @discardableResult func setEnabled(_ active:Bool, for action:ShortcutAction) -> Bool {
+        var next = enabled
+        if active { next.insert(action) } else { next.remove(action) }
+        return apply(planned:keys,enabled:next)
+    }
+    @discardableResult func apply(planned: [ShortcutAction: KeyChord], enabled target:Set<ShortcutAction>? = nil) -> Bool {
+        guard planned.count == ShortcutAction.allCases.count, planned.values.allSatisfy(\.valid) else {
+            issue = "快捷键方案不完整。"; return false
+        }
+        stopListening()
+        let next = target ?? enabled
+        var owner = [KeyChord:ShortcutAction]()
+        var required = Set<ShortcutAction>()
+        for action in ShortcutAction.allCases where next.contains(action) {
+            let chord = planned[action]!
+            if let other = owner.updateValue(action,forKey:chord) {
+                issue = "\(chord.title) 同时分配给了“\(other.name)”和“\(action.name)”。"; return false
+            }
+            if (!enabled.contains(action) || keys[action] != chord) && chord.isSystemShortcut {
+                issue = systemConflict(chord); return false
+            }
+            if !suspended(action,chord:chord,in:foregroundID) { required.insert(action) }
+        }
+        // Release only changing bindings, including both halves of a swap. Restore the
+        // previous plan on failure; an unrelated unavailable key must not block edits.
+        if invoke != nil {
+            for action in ShortcutAction.allCases where !required.contains(action) || planned[action] != keys[action] {
+                if let old = refs.removeValue(forKey:action) { UnregisterEventHotKey(old) }
+            }
+            var acquired = [ShortcutAction]()
+            for action in ShortcutAction.allCases where required.contains(action) && refs[action] == nil {
+                if active(action), keys[action] == planned[action], unavailable.contains(action) { continue }
+                let chord = planned[action]!
+                guard register(action,chord) else {
+                    for key in acquired {
+                        if let ref = refs.removeValue(forKey:key) { UnregisterEventHotKey(ref) }
+                    }
+                    retryUnavailable()
+                    issue = "\(chord.title) 已被占用，已保留原设置。请更换组合或退出占用它的应用。"
+                    return false
+                }
+                acquired.append(action)
+            }
         }
         keys = planned
+        enabled = next
         saveKeys()
-        unavailable.removeAll()
+        unavailable.removeAll { !required.contains($0) || refs[$0] != nil }
         issue = ""
         updated()
         return true
@@ -215,6 +311,7 @@ final class ShortcutSettings: ObservableObject {
     private func saveKeys() {
         let data = Dictionary(uniqueKeysWithValues: keys.map { (String($0.key.rawValue), $0.value) })
         prefs.set(try? JSONEncoder().encode(data), forKey: "globalKeys")
+        prefs.set(enabled.map { Int($0.rawValue) }.sorted(),forKey:Self.enabledKey)
     }
     func listen(for action: ShortcutAction) {
         stopListening()
@@ -231,25 +328,9 @@ final class ShortcutSettings: ObservableObject {
     @discardableResult func assign(_ chord: KeyChord, to action: ShortcutAction) -> Bool {
         stopListening()
         guard chord.valid else { issue = "请按住 ⌃、⌥ 或 ⌘ 再按一个键，也可以使用功能键。"; return false }
-        if let conflict = keys.first(where: { $0.key != action && $0.value == chord }) {
-            issue = "这个组合已用于“\(conflict.key.name)”。请修改该项或选用其他组合。"; return false
-        }
-        guard !chord.isSystemShortcut else { issue = systemConflict(chord); return false }
-        let oldRef = refs[action]
-        if invoke != nil && !suspended.contains(action.rawValue) && (oldRef == nil || keys[action] != chord) {
-            // Keep the last working binding until the OS grants its replacement.
-            guard register(action, chord) else {
-                issue = "\(chord.title) 注册失败，已保留原设置。"
-                return false
-            }
-            if let oldRef { UnregisterEventHotKey(oldRef) }
-        }
-        keys[action] = chord
-        saveKeys()
-        unavailable.removeAll { $0 == action }
-        issue = ""
-        updated()
-        return true
+        var next = keys
+        next[action] = chord
+        return apply(planned:next,enabled:enabled.union([action]))
     }
     func stopListening() {
         guard editing != nil else { return }

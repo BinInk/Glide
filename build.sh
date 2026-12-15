@@ -1,10 +1,18 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-source Signing/local.sh
-glide_check_local_identity
-glide_check_installed
-build_root="${GLIDE_BUILD_DIR:-build}"
+if [[ $# -eq 1 && "$1" == --public-preview ]]; then
+    source Signing/preview.sh
+    build_root=build/public-preview
+elif [[ $# -eq 0 ]]; then
+    source Signing/local.sh
+    glide_check_local_identity
+    glide_check_installed
+    build_root="${GLIDE_BUILD_DIR:-build}"
+else
+    echo "用法：./build.sh [--public-preview]" >&2
+    exit 2
+fi
 mkdir -p "$build_root"
 stage=$(mktemp -d "$build_root/.stage.XXXXXXXX")
 trap 'rm -r -- "$stage"' EXIT
@@ -25,7 +33,11 @@ cp -R Bundle/MarkdownRenderers "$out/Resources/"
 cp -R Bundle/ProviderMarks "$out/Resources/"
 cp Bundle/Finder.plist "$ext/Contents/Info.plist"
 plutil -lint "$out/Info.plist" "$ext/Contents/Info.plist"
-glide_sign_bundle "$staged_app"
+if [[ $# -eq 1 ]]; then
+    glide_sign_preview "$staged_app"
+else
+    glide_sign_bundle "$staged_app"
+fi
 
 # Both directories are on the same volume. Publish the signed bundle in one filesystem operation.
 xcrun swift - "$staged_app" "$build_root/$app_name" <<'SWIFT'

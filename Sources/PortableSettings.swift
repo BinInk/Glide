@@ -6,25 +6,36 @@ import Security
 
 struct PortableSettings: Codable {
     let version: Int
+    let enabledShortcuts: [UInt32]?
     let shortcuts: [String: KeyChord]
     let pinned: [String]
     let annotate: Bool
     let autoPaste: Bool
     init(_ bench: Workbench) {
-        version = 1
+        version = 2
+        enabledShortcuts = bench.shortcuts.enabled.map(\.rawValue).sorted()
         shortcuts = Dictionary(uniqueKeysWithValues: bench.shortcuts.keys.map { (String($0.key.rawValue), $0.value) })
         pinned = bench.pinnedCommands
         annotate = bench.annotateByDefault
         autoPaste = bench.autoPaste
     }
+    func plannedEnabled() throws -> Set<ShortcutAction> {
+        if version == 1 { return ShortcutAction.legacy }
+        guard version == 2, let ids = enabledShortcuts else { throw DocumentToolError.message("缺少快捷键开关。") }
+        let active = Set(ids.compactMap(ShortcutAction.init(rawValue:)))
+        guard active.count == ids.count, active.allSatisfy({ shortcuts[String($0.rawValue)] != nil }) else {
+            throw DocumentToolError.message("无法识别部分快捷键开关。")
+        }
+        return active
+    }
     func plannedKeys(current: [ShortcutAction: KeyChord]) throws -> [ShortcutAction: KeyChord] {
-        guard version == 1, pinned.allSatisfy({ ToolCommand(rawValue: $0) != nil }) else { throw DocumentToolError.message("不支持的设置版本或工具。") }
+        guard (version == 1 || version == 2), pinned.allSatisfy({ ToolCommand(rawValue: $0) != nil }) else { throw DocumentToolError.message("不支持的设置版本或工具。") }
         var planned = current
         for (id, chord) in shortcuts {
             guard let action = UInt32(id).flatMap(ShortcutAction.init(rawValue:)), chord.valid else { throw DocumentToolError.message("设置内有无法识别的快捷键。") }
             planned[action] = chord
         }
-        let pairs = Array(planned.values)
+        let pairs = try plannedEnabled().compactMap { planned[$0] }
         guard !pairs.indices.contains(where: { i in pairs[..<i].contains(pairs[i]) }) else { throw DocumentToolError.message("导入配置中有重复的快捷键。") }
         return planned
     }
@@ -139,9 +150,10 @@ struct PreferencesTransfer: View {
             guard (try file.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0) < 65536 else { throw DocumentToolError.message("配置文件过大。") }
             let payload = try JSONDecoder().decode(PortableSettings.self,from:Data(contentsOf:file))
             let keys = try payload.plannedKeys(current:bench.shortcuts.keys)
+            let active = try payload.plannedEnabled()
             var changes = ShortcutAction.allCases.compactMap { action -> String? in
-                guard let key = keys[action], key != bench.shortcuts.keys[action] else { return nil }
-                return action.name + "：" + bench.shortcuts.title(action) + " → " + key.title
+                guard let key = keys[action], key != bench.shortcuts.keys[action] || active.contains(action) != bench.shortcuts.enabled.contains(action) else { return nil }
+                return action.name + "　" + bench.shortcuts.title(action) + " → " + (active.contains(action) ? key.title : "关闭（" + key.title + "）")
             }
             if bench.autoPaste != payload.autoPaste { changes.append("自动粘贴 → " + (payload.autoPaste ? "开" : "关")) }
             if bench.annotateByDefault != payload.annotate { changes.append("截图后 → " + (payload.annotate ? "标注" : "复制")) }
@@ -152,7 +164,7 @@ struct PreferencesTransfer: View {
             alert.informativeText = changes.joined(separator:"\n")
             alert.addButton(withTitle:"应用"); alert.addButton(withTitle:"取消")
             guard alert.runModal() == .alertFirstButtonReturn else { return }
-            guard bench.shortcuts.apply(planned: keys) else { bench.status = bench.shortcuts.issue; return }
+            guard bench.shortcuts.apply(planned:keys,enabled:active) else { bench.status = bench.shortcuts.issue; return }
             bench.replacePins(with: payload.pinned)
             bench.autoPaste = payload.autoPaste; bench.annotateByDefault = payload.annotate; bench.status = "已导入偏好。"
         } catch { bench.status = error.localizedDescription }

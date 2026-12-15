@@ -34,7 +34,7 @@ struct TodayBoard: View {
                     TextField(ui.note ? "写一条速记" : "添加待办",text:$ui.draft).textFieldStyle(.plain)
                         .focused($focus).onSubmit { add() }
                     if ui.draft.isEmpty {
-                        Button(keys.title(.jot)) { edit(nil,book.date) }.font(.system(size:11)).foregroundStyle(.secondary)
+                        Button(keys.hint(.jot) ?? "随手记") { edit(nil,book.date) }.font(.system(size:11)).foregroundStyle(.secondary)
                             .buttonStyle(.plain).help("打开随手记")
                     } else {
                         Button(action:add) { Image(systemName:"return") }.buttonStyle(.plain).accessibilityLabel("添加")
@@ -65,7 +65,7 @@ struct TodayBoard: View {
             if list.isEmpty {
                 VStack(alignment:.leading,spacing:6) {
                     Text(book.unfinished ? "待办已清空" : "这一天还没有安排").font(.system(size:13))
-                    Text("按 \(keys.title(.jot)) 随时记一条。").font(.system(size:12)).foregroundStyle(.secondary)
+                    Text(keys.hint(.tasks).map { "按 \($0) 打开今日待办。" } ?? "用上方输入框添加待办。").font(.system(size:12)).foregroundStyle(.secondary)
                 }.padding(.top,17)
             }
             ForEach(Array(list.prefix(ui.expanded ? list.count : 7))) { item in

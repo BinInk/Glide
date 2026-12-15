@@ -6,6 +6,8 @@ import ApplicationServices
 struct SetupPanel: View {
     @ObservedObject var model: Workbench
     @ObservedObject var shortcuts: ShortcutSettings
+    private let core: [ShortcutAction] = [.screenshot, .history, .tasks]
+    private var optional: [ShortcutAction] { ShortcutAction.allCases.filter { !core.contains($0) } }
 
     var body: some View {
         GeometryReader { bounds in
@@ -59,7 +61,7 @@ struct SetupPanel: View {
         .sheet(isPresented:$model.shortcutCard) {
             VStack(alignment:.leading,spacing:12) {
                 Text("全局快捷键").font(.title3.bold())
-                ForEach(ShortcutAction.allCases) { action in
+                ForEach(ShortcutAction.allCases.filter { shortcuts.enabled.contains($0) }) { action in
                     HStack { Text(action.name); Spacer(); Text(shortcuts.title(action)).monospaced() }
                 }
                 Divider()
@@ -71,60 +73,83 @@ struct SetupPanel: View {
         }
     }
 
+    private func keyRow(_ action: ShortcutAction) -> some View {
+        let recording = shortcuts.editing == action
+        let active = shortcuts.enabled.contains(action)
+        return HStack(spacing:9) {
+            Toggle(isOn:Binding(get:{ shortcuts.enabled.contains(action) },
+                               set:{ _ = shortcuts.setEnabled($0,for:action) })) {
+                Text(action.name)
+            }.toggleStyle(.checkbox).controlSize(.regular)
+            Spacer()
+            if shortcuts.unavailable.contains(action) { Text("已被占用").font(.caption) }
+            if shortcuts.keys[action] != action.original {
+                Button { shortcuts.assign(action.original,to:action) } label: {
+                    Image(systemName:"arrow.counterclockwise")
+                }.buttonStyle(.plain).foregroundStyle(.secondary).help("启用并恢复为 " + action.original.title)
+            }
+            Button(recording ? "请按组合键…  Esc 取消" : shortcuts.configured(action)) {
+                if recording { shortcuts.stopListening() } else { shortcuts.listen(for:action) }
+            }.font(.system(size:12,weight:.medium,design:.monospaced))
+                .foregroundStyle(active || recording ? Color.primary : Color.secondary)
+                .help("录入并启用新的快捷键")
+        }.frame(height:36)
+    }
     private var keyControls: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment:.leading,spacing:0) {
             HStack {
-                Picker("方案预览", selection: $shortcuts.previewScheme) {
+                Picker("方案",selection:$shortcuts.previewScheme) {
                     ForEach(ShortcutScheme.allCases) { Text($0.rawValue).tag($0) }
                 }.fixedSize()
                 Spacer()
-                Button("应用整套") { shortcuts.applyPreview() }
-            }.padding(.vertical, 8)
-            Text(ShortcutAction.allCases.map { $0.name + " " + shortcuts.previewScheme.key(for: $0).title }.joined(separator: "　"))
-                .font(.caption).foregroundStyle(.secondary).padding(.bottom, 6)
+                Button(shortcuts.previewScheme == .standard ? "启用 X / V / L" : "应用整套") { shortcuts.applyPreview() }
+            }.padding(.vertical,9)
+            Text(shortcuts.previewScheme == .standard
+                 ? "此方案仅启用 ⇧⌘X 截图、⇧⌘V 剪贴板、⇧⌘L 待办。其余按需开启。"
+                 : ShortcutAction.allCases.filter { shortcuts.previewScheme.enabled.contains($0) }
+                    .map { $0.name + " " + shortcuts.previewScheme.key(for:$0).title }.joined(separator:"　"))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true).padding(.bottom,9)
+            ForEach(core) { action in Divider(); keyRow(action) }
             Divider()
-            ForEach(ShortcutAction.allCases) { action in
-                HStack {
-                    Text(action.name)
-                    Spacer()
-                    if shortcuts.unavailable.contains(action) { Text("已被占用").foregroundStyle(.orange).font(.caption) }
-                    Button(shortcuts.editing == action ? "请按组合键…  Esc 取消" : shortcuts.title(action)) {
-                        if shortcuts.editing == action { shortcuts.stopListening() } else { shortcuts.listen(for: action) }
-                    }.font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .help("点按后录入新组合键")
-                    if shortcuts.keys[action] != action.original {
-                        Button { shortcuts.assign(action.original, to: action) } label: { Image(systemName: "arrow.counterclockwise") }
-                            .buttonStyle(.borderless).help("恢复默认")
-                    }
-                }.frame(height: 36)
-                if action != .search { Divider() }
-            }
-            if !shortcuts.issue.isEmpty { Text(shortcuts.issue).foregroundStyle(.orange).font(.callout).padding(.vertical, 5) }
+            DisclosureGroup("更多快捷键  ·  已启用 \(shortcuts.enabled.subtracting(core).count) 项",isExpanded:$shortcuts.showMore) {
+                ForEach(optional) { action in keyRow(action) }
+            }.padding(.vertical,8)
+            .onChange(of:shortcuts.showMore) { _,expanded in if !expanded { shortcuts.stopListening() } }
+            if !shortcuts.issue.isEmpty { Text(shortcuts.issue).font(.callout).padding(.bottom,5) }
             if !shortcuts.unavailable.isEmpty {
                 HStack {
-                    Text("退出占用组合键的应用后可重新检测。").font(.caption).foregroundStyle(.secondary)
+                    Text(shortcuts.unavailable.map { $0.name + " " + shortcuts.configured($0) }.joined(separator:"、") + " 被占用")
                     Button("重新检测") { shortcuts.retryUnavailable() }
-                }.padding(.top, 8)
+                }.font(.caption).padding(.bottom,7)
             }
-            Text("点按右侧组合键，再按下你想用的键。").font(.caption).foregroundStyle(.secondary).padding(.vertical, 8)
-        }.padding(.horizontal, 14).padding(.vertical, 5)
-            .background(.background, in: RoundedRectangle(cornerRadius: 12))
+            Text("点右侧按键可改键。⇧⌘V 可能占用纯文本粘贴，⇧⌘X 和 ⇧⌘L 可能占用编辑器快捷键。")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true).padding(.bottom,7)
+        }.padding(.horizontal,14).padding(.vertical,5)
+            .background(.background,in:RoundedRectangle(cornerRadius:9))
     }
 
     private var pauseControls: some View {
         DisclosureGroup("按应用暂停快捷键") {
             VStack(alignment: .leading, spacing: 8) {
+                Toggle("自动避让 VS Code、备忘录和访达中的常见冲突",isOn:Binding(
+                    get:{ shortcuts.avoidConflicts },set:{ shortcuts.setAvoidConflicts($0) }))
+                Text("保留 VS Code 的 ⇧⌘X / L / K / V、备忘录的 ⇧⌘L 和访达的 ⇧⌘N / A / D / U / K。")
+                    .font(.caption).foregroundStyle(.secondary)
                 ForEach(shortcuts.pausedApps.keys.sorted(), id: \.self) { id in
-                    Text(id).font(.caption).textSelection(.enabled)
-                    HStack {
+                    Text(id).font(.callout).textSelection(.enabled)
+                    LazyVGrid(columns:[GridItem(.adaptive(minimum:115),alignment:.leading)],alignment:.leading) {
                         ForEach(ShortcutAction.allCases) { action in
                             Toggle(action.name, isOn: Binding(get: { shortcuts.pausedApps[id]?.contains(action.rawValue) == true },
                                                            set: { shortcuts.setPause(app: id, action: action, enabled: $0) }))
                         }
                     }.toggleStyle(.checkbox)
                 }
-                Button("选择应用…") { shortcuts.chooseAppToPause() }
-                Text("切回其他应用后自动恢复。").font(.caption).foregroundStyle(.secondary)
+                Menu("添加应用例外…") {
+                    ForEach(ShortcutAction.allCases) { action in
+                        Button("暂停" + action.name + "…") { shortcuts.chooseAppToPause(action) }
+                    }
+                }.fixedSize()
+                Text("浏览器按应用避让，无法单独识别网页。切回其他应用后自动恢复。").font(.caption).foregroundStyle(.secondary)
             }.padding(.top, 6)
         }
     }
@@ -154,7 +179,7 @@ struct SetupPanel: View {
     private var clipboardControls: some View {
         VStack(alignment: .leading, spacing: 12) {
             Toggle("记录剪贴板历史", isOn: $model.recording).toggleStyle(.switch)
-            Text("按 \(shortcuts.title(.history)) 呼出历史，输入关键词，用 ↑ ↓ 选择，⌘Y 预览，回车取回。")
+            Text((shortcuts.hint(.history).map { "按 \($0)" } ?? "从菜单栏") + "呼出历史，输入关键词，用 ↑ ↓ 选择，⌘Y 预览，回车取回。")
                 .font(.callout).foregroundStyle(.secondary)
             Toggle("回车后粘贴到原应用", isOn: $model.autoPaste).toggleStyle(.switch)
             if model.autoPaste {
@@ -173,7 +198,7 @@ struct SetupPanel: View {
                 }
             }
             if model.guideStep == nil {
-                Text("在其他应用里选中文字，按 \(shortcuts.title(.selectionBar)) 划词。未授权时先复制，再点「使用已复制的文字」。")
+                Text((shortcuts.hint(.selectionBar).map { "选中文字后按 \($0) 划词。" } ?? "可在「更多快捷键」启用划词。") + "未授权时先复制，再点「使用已复制的文字」。")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }
             Button("打开剪贴板快选") { model.pickHistory(nil) }
@@ -186,7 +211,7 @@ struct SetupPanel: View {
             Text("需要同时留一份 PNG 时按 ⇧⌘S，首次使用可选择保存位置。").font(.callout).foregroundStyle(.secondary)
             Button("打开练习图片") { model.openPractice() }.buttonStyle(GlidePrimaryStyle())
             Divider()
-            Text("实际截屏时，按 \(shortcuts.title(.screenshot)) 拖出选区。首次截屏时 macOS 会提示授权。")
+            Text((shortcuts.hint(.screenshot).map { "按 \($0) 后拖出选区。" } ?? "从菜单栏选择区域截图。") + "首次截屏时 macOS 会提示授权。")
                 .font(.callout).foregroundStyle(.secondary)
             HStack {
                 Button("截取屏幕并标注") { model.startGuideCapture() }

@@ -38,6 +38,8 @@ func checkUtilityFlows(_ model: Workbench) throws {
     precondition(model.searchResults.prefix(2).elementsEqual([.imageOCR,.compress]))
     let data = try JSONEncoder().encode(PortableSettings(model))
     let restored = try JSONDecoder().decode(PortableSettings.self,from:data)
+    let activeKeys = try restored.plannedEnabled()
+    precondition(activeKeys == model.shortcuts.enabled)
     let keys = try restored.plannedKeys(current:model.shortcuts.keys)
     precondition(keys == model.shortcuts.keys && restored.pinned == [ToolCommand.imageOCR.rawValue])
     var profile = AIChannel()
@@ -66,5 +68,5 @@ func checkUtilityFlows(_ model: Workbench) throws {
     flow.complete(in:model)
     precondition(model.page == .channels && model.channels.prompt.contains("example") && !model.channels.working)
     let fields = try JSONSerialization.jsonObject(with: data) as! [String:Any]
-    precondition(Set(fields.keys) == ["version","shortcuts","pinned","annotate","autoPaste"])
+    precondition(Set(fields.keys) == ["version","shortcuts","enabledShortcuts","pinned","annotate","autoPaste"])
 }

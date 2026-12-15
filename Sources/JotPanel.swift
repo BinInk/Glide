@@ -4,6 +4,12 @@ import AppKit
 private final class UtilityKeyPanel: NSPanel {
     override var canBecomeKey:Bool { true }
     var finish = {}
+    var taskState: TaskListState?
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, let taskState,
+           taskState.handle(event,editor:firstResponder as? NSTextView,close:finish) { return }
+        super.sendEvent(event)
+    }
     override func performClose(_ sender:Any?) { finish() }
     override func cancelOperation(_ sender:Any?) { finish() }
     override func performKeyEquivalent(with event:NSEvent) -> Bool {
@@ -80,13 +86,17 @@ final class UtilityPanels: NSObject, NSWindowDelegate {
     private var origin: NSRunningApplication?
     private weak var model: Workbench?
     private var search = false
+    private var taskDraft = ""
+    var activeTasks: TaskListState? { panel?.taskState }
+    var taskWindow: NSWindow? { activeTasks == nil ? nil : panel }
     private var retainedDraft: JotDraft?
     var visible: Bool { panel?.isVisible == true }
-    private func present<V:View>(_ view:V, title:String, model:Workbench, search:Bool) {
+    private func present<V:View>(_ view:V, title:String, model:Workbench, search:Bool, tasks:TaskListState? = nil) {
         let p = UtilityKeyPanel(contentRect:NSRect(x:0,y:0,width:450,height:180),styleMask:.borderless,backing:.buffered,defer:false)
         self.model = model
         self.search = search
         panel = p
+        p.taskState = tasks
         p.title = title
         p.delegate = self
         p.isReleasedWhenClosed = false
@@ -111,7 +121,7 @@ final class UtilityPanels: NSObject, NSWindowDelegate {
     }
     func jot(_ model:Workbench, item:DayItem? = nil, date:Date = Date()) {
         guard !model.busy, NSApp.modalWindow == nil else { return }
-        if visible && !search && item == nil { close(restore:true); return }
+        if visible && !search && activeTasks == nil && item == nil { close(restore:true); return }
         close(restore:false)
         let draft = item == nil ? retainedDraft ?? JotDraft(nil,on:date) : JotDraft(item,on:date)
         if item == nil { retainedDraft = draft }
@@ -125,6 +135,17 @@ final class UtilityPanels: NSObject, NSWindowDelegate {
         })
         present(view,title:"随手记",model:model,search:false)
     }
+    func tasks(_ model:Workbench) {
+        guard !model.busy, NSApp.modalWindow == nil else { return }
+        if activeTasks != nil { close(restore:true); return }
+        let previous = origin
+        close(restore:false)
+        origin = previous
+        let state = TaskListState(model.today)
+        state.draft = taskDraft
+        let view = TaskListView(state:state,book:model.today,close:{ [weak self] in self?.close(restore:true) })
+        present(view,title:"今日待办",model:model,search:false,tasks:state)
+    }
     func commands(_ model:Workbench,returnTo target:NSRunningApplication?) {
         if visible && search { close(restore:true); return }
         close(restore:false)
@@ -137,6 +158,7 @@ final class UtilityPanels: NSObject, NSWindowDelegate {
     }
     func close(restore:Bool) {
         guard let p = panel else { return }
+        if let state = p.taskState { taskDraft = state.draft }
         panel = nil
         let back = origin
         origin = nil

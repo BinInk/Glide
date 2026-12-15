@@ -2,7 +2,24 @@
 
 一个常驻菜单栏的 macOS 工具箱。按快捷键截一张图、找回刚才复制的内容，或者记下一件事。关掉工作台，快捷键仍然可用。
 
-**Glide 0.11.9** · macOS 14+ · Swift / AppKit / SwiftUI · [Apache-2.0](LICENSE)
+**Glide 0.12.0** · macOS 14+ · Swift / AppKit / SwiftUI · [Apache-2.0](LICENSE)
+
+[下载 Mac 测试版 DMG](https://github.com/BinInk/Glide/releases/download/v0.12.0/Glide-0.12.0-arm64.dmg) · [官网与在线体验](https://binink.github.io/Glide/) · [发行说明](https://github.com/BinInk/Glide/releases/tag/v0.12.0) · [源码 ZIP](https://github.com/BinInk/Glide/archive/refs/tags/v0.12.0.zip)
+
+安装包适用于 Apple Silicon 和 macOS 14 或更新版本。打开 DMG，把 Glide 拖到「应用程序」。公开测试包使用 ad hoc 临时签名，未经 Apple 公证，系统可能会拦截首次启动。更新时可能需要重新授权。若本机已使用固定开发签名，请继续按原签名方式构建更新。参阅 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。
+
+<details>
+<summary>核对 0.12.0 安装包</summary>
+
+[下载校验文件](https://github.com/BinInk/Glide/releases/download/v0.12.0/Glide-0.12.0-arm64.dmg.sha256)，保存在 DMG 同一目录，在该目录运行以下命令。
+
+```sh
+shasum -a 256 -c Glide-0.12.0-arm64.dmg.sha256
+```
+
+SHA-256 为 `252f326f5ac0e970d6d7395a5e08f028d22d0a63864f3012d50bbc2e92da0056`。
+
+</details>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
@@ -11,18 +28,15 @@
 
 ## 从快捷键开始
 
-下面是新安装时的默认组合键。不同应用占用相同按键时，可在「使用偏好」调整或按应用暂停。
+按住 Shift 和 Command，只要记住 X、V、L。新装时仅注册这三组全局快捷键。
 
 | 按键 | 操作 |
 | --- | --- |
-| ⌃⌥S | 截图。悬停预选窗口，单击空白桌面截当前屏幕，拖动框选局部 |
-| ⌃⌥V | 找回剪贴板记录，回车按原格式取回，⌥↩ 取纯文本 |
-| ⌃⌥N | 随手记。⌘1 待办，⌘2 速记，回车保存 |
-| ⌃⌥空格 | 搜工具、找内容、计算或换算单位 |
-| ⌃⌥D | 对选中文字执行翻译、摘要、朗读或搜索 |
-| ⌃⌥O | 屏幕取词 |
-| ⌃⌥J / ⌃⌥U | 打开暂存架或上传助手 |
-| ⌘W / ⌘Q | 在 Glide 中关闭当前窗口或退出应用 |
+| ⇧⌘X | 截图。按 1 / 2 / 3 切换截图、滚动和录屏 |
+| ⇧⌘V | 剪贴板。先开启记录，输入关键词筛选，用上下键选择，回车取回 |
+| ⇧⌘L | 今日待办。输入并回车添加，输入框为空时用上下键选择、空格完成或恢复，Esc 收起 |
+
+老用户保留原设置。在「使用偏好」点击「启用 X / V / L」可切换到新方案，其他全局按键会关闭。随手记、搜索、划词等工具仍能从菜单栏使用。「更多快捷键」可逐项启用、改键。遇到纯文本粘贴等冲突，可按应用暂停。⌘W 关闭当前窗口，⌘Q 退出应用。
 
 ### 截一张长图
 
@@ -54,7 +68,7 @@
 open build/Glide.app
 ```
 
-已安装同名版本时，先保存临时工作，避免同时运行两份应用。开发脚本生成的是本机签名版本。当前没有经 Developer ID 签名和公证的公共发行包。
+已安装同名版本时，先保存临时工作，避免同时运行两份应用。默认开发脚本生成固定本机签名版本。独立的测试包构建方式见[打包说明](Packaging/README.md)。
 
 ## 数据与权限
 

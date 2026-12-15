@@ -50,13 +50,13 @@ enum Page: String, CaseIterable, Identifiable {
 enum ToolCommand: String, CaseIterable, Identifiable {
     case history, snapshot, ocr, savePNG, record, createFile, convert, read, tidy, shelf, channels, setup, annotate, copyShot, compress, imageOCR, floatingShelf, utilities, shortcutCard, recoverShot
     case smartClip, pasteFile, upload, selectionBar, privacyCover, meetings, workspace, organize, recipes, knowledge, compareAI
-    case aiWrite, aiClients, aiUsage, timeStamp, urlEncode, urlDecode, baseEncode, baseDecode, uuid, sha256, jsonPretty, jsonCompact, compareLines, jot
+    case aiWrite, aiClients, aiUsage, timeStamp, urlEncode, urlDecode, baseEncode, baseDecode, uuid, sha256, jsonPretty, jsonCompact, compareLines, jot, tasks
     var id: Self { self }
     var page: Page {
         switch self {
         case .smartClip: return .history
         case .pasteFile: return .files
-        case .jot: return .home
+        case .jot, .tasks: return .home
         case .upload: return .shelf
         case .selectionBar: return .text
         case .privacyCover: return .shots
@@ -80,6 +80,7 @@ enum ToolCommand: String, CaseIterable, Identifiable {
         switch self {
         case .smartClip: return "处理剪贴板内容"
         case .pasteFile: return "剪贴板粘贴为文件"
+        case .tasks: return "今日待办清单"
         case .jot: return "随手记"
         case .upload: return "上传助手"
         case .selectionBar: return "划词工具栏"
@@ -118,12 +119,14 @@ enum ToolCommand: String, CaseIterable, Identifiable {
     }
     func keys(_ shortcuts: ShortcutSettings) -> String? {
         switch self {
-        case .jot: return shortcuts.title(.jot)
-        case .upload: return shortcuts.title(.upload)
-        case .selectionBar: return shortcuts.title(.selectionBar)
-        case .history: return shortcuts.title(.history)
-        case .snapshot: return shortcuts.title(.screenshot)
-        case .ocr: return shortcuts.title(.ocr)
+        case .tasks: return shortcuts.hint(.tasks)
+        case .aiWrite: return shortcuts.hint(.writing)
+        case .jot: return shortcuts.hint(.jot)
+        case .upload: return shortcuts.hint(.upload)
+        case .selectionBar: return shortcuts.hint(.selectionBar)
+        case .history: return shortcuts.hint(.history)
+        case .snapshot: return shortcuts.hint(.screenshot)
+        case .ocr: return shortcuts.hint(.ocr)
         default: return nil
         }
     }
@@ -131,6 +134,7 @@ enum ToolCommand: String, CaseIterable, Identifiable {
         switch self {
         case .smartClip: return "智能剪贴板 内容快选 链接清理 脱敏 剪贴板处理"
         case .pasteFile: return "粘贴成文件 粘贴为文件 剪贴板存为图片"
+        case .tasks: return "今天 清单 列表 todo list tasks"
         case .jot: return "添加待办 速记 笔记 todo note"
         case .upload: return "上传 附件 下载目录 最近文件 upload"
         case .selectionBar: return "划词 选词 朗读"
@@ -213,6 +217,7 @@ enum ToolCommand: String, CaseIterable, Identifiable {
         switch self {
         case .smartClip: model.openQuickContent()
         case .pasteFile: model.pasteToFile(directory:nil)
+        case .tasks: model.showTasks()
         case .jot: model.showJot(nil,Date())
         case .upload: model.uploads.present(model)
         case .selectionBar: model.presentSelection()

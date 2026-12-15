@@ -21,6 +21,7 @@ final class Workbench: ObservableObject {
     let uploads: UploadDock
     let finderSearch = LibrarySearch()
     var presentSelection: () -> Void = {}
+    var showTasks: () -> Void = {}
     let shortcuts: ShortcutSettings
     let channels: AIChannelsModel
     var openAnnotation: (() -> Void)?

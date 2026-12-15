@@ -29,7 +29,7 @@ struct GlideHome: View {
                                         Image(systemName:action.page.icon).font(.system(size:16,weight:.regular)).frame(width:20)
                                         Text(actionTitle(action)).font(.system(size:13))
                                         Spacer(minLength:0)
-                                        if let chord = action == .floatingShelf ? shortcuts.title(.shelf) : action.keys(shortcuts) {
+                                        if let chord = action == .floatingShelf ? shortcuts.hint(.shelf) : action.keys(shortcuts) {
                                             Text(chord).font(.system(size:11,design:.monospaced)).foregroundStyle(.secondary)
                                         } else {
                                             Image(systemName:"chevron.right").font(.system(size:9)).foregroundStyle(.tertiary)

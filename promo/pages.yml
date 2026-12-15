@@ -1,0 +1,36 @@
+# Opt in by placing this template at .github/workflows/glide-pages.yml.
+# Set Pages source to GitHub Actions. Deploy only after an explicit manual run.
+name: Publish Glide website
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: glide-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check static assets
+        run: |
+          test -s website/index.html
+          test -s website/media/glide.mp4
+          test -s website/media/glide-vertical.mp4
+          test -s website/media/zh.vtt
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website
+      - uses: actions/deploy-pages@v5
+        id: deploy

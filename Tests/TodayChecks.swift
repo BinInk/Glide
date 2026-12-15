@@ -33,6 +33,6 @@ func checkToday(_ scratch:URL) throws {
     precondition(!reopened.files[0].stillAtPath)
     reopened.unpin(reopened.files[0])
     precondition(reopened.files.isEmpty && FileManager.default.fileExists(atPath:f.path))
-    precondition(ToolCommand.matching("todo").contains(.jot) && ShortcutAction.jot.original.title == "⌃⌥N")
+    precondition(ToolCommand.matching("todo").contains(.jot) && ShortcutAction.jot.original.title == "⇧⌘N")
     print("PASS: today local dates, leap day, tasks, notes, move/edit, completion, undo, restart, file pins and replacement detection")
 }

@@ -325,7 +325,7 @@ struct CaptureOptions: View {
                 Menu {
                     Button("截图直接复制") { bench.capture(.copy) }
                     Button("截图存为 PNG…") { bench.capture(.save) }
-                    Button("屏幕取词　"+bench.shortcuts.title(.ocr)) { bench.capture(.recognize) }
+                    Button(bench.shortcuts.menuTitle(.ocr)) { bench.capture(.recognize) }
                     Divider()
                     Button("滚动截图…") { shots.scroller.begin(bench) }
                     Button("拼接图片…") { shots.composer.present() }

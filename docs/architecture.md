@@ -5,7 +5,7 @@ Glide 用 AppKit 管理应用生命周期、菜单、浮窗和事件，使用 Sw
 | 入口 | 核心文件 | 重点检查 |
 | --- | --- | --- |
 | 启动、窗口、快捷键 | `main.swift`、`AppDelegate.swift`、`Shortcuts.swift`、`Panel.swift`、`Workbench.swift` | 关闭与退出、重开、按键冲突、权限变化 |
-| 工作台与随手记 | `GlideHome.swift`、`TodayBoard.swift`、`TodayBook.swift`、`JotPanel.swift` | 日期、未完成项、文件身份和焦点 |
+| 工作台与随手记 | `GlideHome.swift`、`TodayBoard.swift`、`TodayBook.swift`、`JotPanel.swift`、`TaskPanel.swift` | 日期、未完成项、文件身份和焦点 |
 | 截屏与标注 | `CaptureTarget.swift`、`FrozenCapture.swift`、`QuickCapture.swift`、`Annotation.swift`、`AnnotationExport.swift` | 屏幕坐标、像素比例、中文输入、遮挡与导出 |
 | 长截图与录屏 | `LiveScroll.swift`、`ScrollingCapture.swift`、`ScrollPreview.swift`、`RecordingScope.swift`、`MediaTools.swift` | 拼接重叠、滚动恢复、取消、音视频权限 |
 | 剪贴板和划词 | `ClipboardHistory.swift`、`ClipboardPicker.swift`、`ClipPreview.swift`、`SelectionBar.swift` | 保密排除、持久化、原应用焦点、格式 |

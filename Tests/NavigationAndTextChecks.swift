@@ -33,7 +33,7 @@ func checkNavigationAndText(in scratch: URL) throws {
     let shortcuts = bench.shortcuts
     let flags = UInt32(controlKey | optionKey | shiftKey | cmdKey)
     // Isolate every action from an already-running app, including the shelf.
-    let isolatedCodes = [kVK_F10, kVK_F11, kVK_F13, kVK_F15, kVK_F12, kVK_F5, kVK_F6, kVK_F7]
+    let isolatedCodes = [kVK_F10, kVK_F11, kVK_F13, kVK_F15, kVK_F12, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9]
     precondition(isolatedCodes.count == ShortcutAction.allCases.count, "Every action needs an isolated test shortcut")
     for (action, code) in zip(ShortcutAction.allCases, isolatedCodes) {
         precondition(shortcuts.assign(KeyChord(code: UInt32(code), mods: flags), to: action))
@@ -64,6 +64,19 @@ func checkNavigationAndText(in scratch: URL) throws {
     precondition(!shortcuts.assign(taken, to: .screenshot) && shortcuts.keys[.screenshot] == saved)
     var probe: EventHotKeyRef?
     precondition(RegisterEventHotKey(saved.code, flags, owner, GetApplicationEventTarget(), UInt32(kEventHotKeyExclusive), &probe) != noErr)
+    let taskKey = shortcuts.keys[.tasks]!
+    shortcuts.setPause(app:"local.keys.test",action:.tasks,enabled:true)
+    shortcuts.foregroundChanged("local.keys.test")
+    precondition(RegisterEventHotKey(taskKey.code,flags,owner,GetApplicationEventTarget(),UInt32(kEventHotKeyExclusive),&probe) == noErr)
+    UnregisterEventHotKey(probe!)
+    shortcuts.foregroundChanged(nil)
+    precondition(RegisterEventHotKey(taskKey.code,flags,owner,GetApplicationEventTarget(),UInt32(kEventHotKeyExclusive),&probe) != noErr)
+    precondition(shortcuts.setEnabled(false,for:.tasks))
+    shortcuts.retryUnavailable()
+    precondition(RegisterEventHotKey(taskKey.code,flags,owner,GetApplicationEventTarget(),UInt32(kEventHotKeyExclusive),&probe) == noErr)
+    precondition(!shortcuts.setEnabled(true,for:.tasks) && shortcuts.hint(.tasks) == nil)
+    UnregisterEventHotKey(probe!)
+    precondition(shortcuts.setEnabled(true,for:.tasks))
     var receipt = ""
     bench.notify = { receipt = $0 }
     let fixture = AnnotationPractice.image()!
@@ -105,6 +118,7 @@ func checkNavigationAndText(in scratch: URL) throws {
     precondition(close.action == #selector(NSWindow.performClose(_:)) && close.keyEquivalentModifierMask == .command)
     delegate.window.performClose(nil)
     precondition(!delegate.window.isVisible && shortcuts.unavailable.isEmpty)
+    checkTaskKeys(delegate)
     delegate.jot()
     precondition(delegate.utilities.visible && !delegate.window.isVisible)
     delegate.jot()

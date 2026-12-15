@@ -74,7 +74,7 @@ final class TodayBook: ObservableObject {
     }
     func select(_ day:Date) { date = day; unfinished = false }
     @discardableResult
-    func write(_ input:String, on date:Date, note:Bool, editing id:UUID? = nil) -> Bool {
+    func write(_ input:String, on date:Date, note:Bool, editing id:UUID? = nil, selectDate:Bool = true) -> Bool {
         let value = input.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !value.isEmpty, id == nil || items.contains(where:{ $0.id == id }) else { return false }
         let key = Self.day(date)
@@ -88,7 +88,7 @@ final class TodayBook: ObservableObject {
                 record.items.insert(DayItem(id:UUID(),day:key,text:value,isNote:note),at:0)
             }
         }) else { return false }
-        select(date)
+        if selectDate { select(date) }
         return true
     }
     func toggle(_ item:DayItem) {

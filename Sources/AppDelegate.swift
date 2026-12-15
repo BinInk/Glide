@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         applicationMenu.addItem(withTitle: "退出 Glide", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         mainMenu.addItem(withTitle: "Glide", action: nil, keyEquivalent: "").submenu = applicationMenu
         let file = NSMenu(title:"文件")
+        file.addItem(withTitle:"待办清单",action:#selector(tasks),keyEquivalent:"").target = self
         file.addItem(withTitle:"随手记",action:#selector(jot),keyEquivalent:"n").target = self
         file.addItem(withTitle:"关闭窗口",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         mainMenu.addItem(withTitle:"文件",action:nil,keyEquivalent:"").submenu = file
@@ -64,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.show = { [weak self] page in self?.show(page) }
         model.dismiss = { [weak self] in self?.dismiss() }
         model.closeUtilitySearch = { [weak self] in self?.utilities.searchEnded() }
+        model.showTasks = { [weak self] in self?.tasks() }
         model.showJot = { [weak self] item,date in
             guard let self else { return }
             self.utilities.jot(self.model,item:item,date:date)
@@ -72,8 +74,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         item.button?.toolTip = "Glide"
         let menu = NSMenu()
         menu.addItem(withTitle: "打开工作台", action: #selector(home), keyEquivalent: "").target = self
-        for (shortcut, selector) in [(ShortcutAction.search, #selector(commands)), (.history, #selector(history)), (.jot,#selector(jot)),
-                                     (.screenshot, #selector(screenshot)), (.ocr, #selector(recognize)), (.shelf, #selector(floatingShelf)), (.upload,#selector(uploadFiles)), (.selectionBar,#selector(selectionTools))] {
+        for (shortcut, selector) in [(ShortcutAction.screenshot, #selector(screenshot)), (.history, #selector(history)), (.tasks,#selector(tasks)),
+                                     (.jot,#selector(jot)), (.search, #selector(commands)), (.writing,#selector(writing)), (.ocr, #selector(recognize)), (.shelf, #selector(floatingShelf)), (.upload,#selector(uploadFiles)), (.selectionBar,#selector(selectionTools))] {
             let entry = menu.addItem(withTitle: shortcut.name, action: selector, keyEquivalent: "")
             entry.target = self
             shortcutItems[shortcut] = entry
@@ -153,7 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.editorIsVisible = { [weak self] in self?.annotationWindow?.isVisible == true || self?.quickCapture.isVisible == true }
         model.shortcuts.updated = { [weak self] in
             guard let self else { return }
-            for (shortcut, entry) in shortcutItems { entry.title = shortcut.name + "　" + model.shortcuts.title(shortcut) }
+            for (shortcut, entry) in shortcutItems { entry.title = model.shortcuts.menuTitle(shortcut) }
             model.shortcutsUnavailable = model.shortcuts.unavailable.map { self.model.shortcuts.title($0) }
         }
         model.shortcuts.install { [weak self] shortcut in
@@ -166,6 +168,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             case .shelf: floatingShelf()
             case .selectionBar: selectionTools()
             case .upload: uploadFiles()
+            case .tasks: tasks()
+            case .writing: if !quickCapture.isVisible && !model.busy { writing() }
             case .jot: jot()
             }
         }
@@ -418,6 +422,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         show(.channels)
     }
     @objc func home() { show(.home) }
+    @objc func tasks() {
+        if !quickCapture.isVisible { utilities.tasks(model) }
+    }
     @objc func jot() {
         if !quickCapture.isVisible { utilities.jot(model) }
     }
