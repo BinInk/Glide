@@ -9,23 +9,24 @@
   <title>Glide for Mac · 截图、剪贴板和待办</title>
   <meta name="description" content="Glide 是常驻 Mac 菜单栏的开源工具箱。截图标注、滚动长图、剪贴板历史和随手记，按快捷键就能用。">
   <meta property="og:title" content="Glide for Mac · 截图、剪贴板和待办">
-  <meta property="og:description" content="24 秒，看 Glide 如何帮你把骑行路线和集合点一起发给朋友。">
-  <meta property="og:image" content="https://binink.github.io/Glide/media/cover.png?v=25xvl">
+  <meta property="og:description" content="40 秒看 Glide 怎样找回复制记录、记下待办、留住会议内容、在访达右键新建文件和截图标注。">
+  <meta property="og:image" content="https://binink.github.io/Glide/media/cover.png?v=26day">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="720">
-  <meta property="og:image:alt" content="Glide，随手一按，用完即走。湖面上一帆小船，鼠标选中了它。">
+  <meta property="og:image:alt" content="Glide，刚复制的内容，又要回去找？">
   <link rel="canonical" href="https://binink.github.io/Glide/">
   <meta property="og:url" content="https://binink.github.io/Glide/">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="glide.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="media/caps.webp">
-  <link rel="stylesheet" href="site.css?v=120a">
-  <script defer src="site.js?v=120a"></script>
-  <script defer src="playground.js?v=120a"></script>
+  <link rel="stylesheet" href="site.css?v=121b">
+  <script defer src="site.js?v=121b"></script>
+  <script defer src="playground.js?v=121b"></script>
 </head>
 <body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+  <symbol id="mac" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.8"/><path d="M1.5 19.5h21M11 6h2"/></symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
   <symbol id="play" viewBox="0 0 24 24"><path d="M6.5 4.3a1 1 0 0 1 1.5-.87l13 7.7a1 1 0 0 1 0 1.74l-13 7.7a1 1 0 0 1-1.5-.87Z" stroke="none" fill="currentColor"/></symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
@@ -34,7 +35,7 @@
 <a href="#main" class="skip">跳到正文</a>
 <header class="wrap">
   <a class="brand" href="#top" aria-label="Glide 首页"><img src="glide.svg" width="33" height="33" alt="">Glide</a>
-  <nav aria-label="主导航"><a href="#demo">在线体验</a><a href="#tour">功能</a><a href="#keys">快捷键</a><a href="#get" id="get-label">安装指南</a></nav>
+  <nav aria-label="主导航"><a class="watch-top" data-play="0" href="media/glide.mp4?v=26day"><svg aria-hidden="true"><use href="#play"/></svg>产品视频</a><a href="#demo">在线体验</a><a href="#tour">功能</a><a href="#keys">快捷键</a><a href="#get" id="get-label">安装指南</a></nav>
   <a class="repo link" href="https://github.com/BinInk/Glide">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
 </header>
 <main id="main">
@@ -44,11 +45,11 @@
       <p class="promise">随手一按，用完即走。</p>
       <p class="summary">Mac 菜单栏里的开源工具箱。<br>截图标注、找回复制记录，随手记下待办。</p>
       <div class="actions">
-        <a class="solid get-app" href="https://github.com/BinInk/Glide/releases/download/v0.12.0/Glide-0.12.0-arm64.dmg" aria-describedby="platform"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>下载 Glide</a>
-        <a class="link play" data-play="0" href="media/glide.mp4?v=25xvl"><svg aria-hidden="true"><use href="#play"/></svg>观看短片 <time datetime="PT24S">00:24</time></a>
+        <a class="solid get-app" href="https://github.com/BinInk/Glide/releases/download/v0.12.1/Glide-0.12.1-arm64.dmg" aria-describedby="platform"><svg aria-hidden="true"><use href="#mac"/></svg>下载 Mac 版</a>
+        <a class="link play" data-play="0" href="media/glide.mp4?v=26day"><span class="film-still"><svg aria-hidden="true"><use href="#play"/></svg></span><span>看演示视频<time datetime="PT40S">00:40</time></span></a>
       </div>
-      <p id="platform">0.12.0 测试版　·　Apple Silicon　·　macOS 14+</p>
-      <p class="trust">未通过 Apple 公证　<a href="#get">安装与校验 ↗</a></p>
+      <p id="platform">0.12.1 测试版　·　Apple Silicon　·　macOS 14+</p>
+      <p class="trust">未公证，首次打开可能被拦截　<a href="#get">安装说明 ↗</a></p>
     </div>
     <div class="keyboard">
       <div class="keyboard-art">
@@ -61,7 +62,7 @@
       <a href="#demo" data-jump="shot" aria-label="X · 试用截图标注"><span>截图标注</span></a>
       <a href="#demo" data-jump="clip" aria-label="V · 试用剪贴板"><span>剪贴板</span></a>
       <a href="#demo" data-jump="jot" aria-label="L · 试用今日待办"><span>今日待办</span></a>
-      <a href="media/glide.mp4?v=25xvl" data-jump="film" aria-label="播放 Glide 产品短片"><span>播放短片</span></a>
+      <a href="media/glide.mp4?v=26day" data-jump="film" aria-label="播放 Glide 产品短片"><span>播放短片</span></a>
     </div>
   </section>
   <section id="demo" class="exercise wrap" aria-labelledby="demo-label">
@@ -79,13 +80,14 @@
         <div class="activeframe" data-page="shot">
           <div class="crop">
             <div class="tag" id="pixels"></div>
-            <canvas id="pad" tabindex="0" aria-label="湖面标注画布，按方向键移动选区，在画布中拖动画箭头。按 A 选箭头，P 选画笔，T 写字。"></canvas>
+            <canvas id="pad" tabindex="0" aria-label="湖面标注画布，按方向键移动选区，在画布中拖动画箭头。按 R 选矩形，A 选箭头，P 选画笔，T 写字。"></canvas>
             <button class="nub a" aria-label="拖动左上角调整范围"></button><button class="nub b" aria-label="拖动右上角调整范围"></button><button class="nub c" aria-label="拖动左下角调整范围"></button><button class="nub d" aria-label="拖动右下角调整范围"></button>
             <input id="labeltext" maxlength="28" aria-label="标注文字" placeholder="输入文字" hidden>
           </div>
           <div class="tools" role="group" aria-label="图片标注工具">
             <button data-mode="move" title="移动选区" aria-label="移动选区"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M19 9l3 3-3 3M9 19l3 3 3-3M5 9l-3 3 3 3"/></svg></button>
-            <button data-mode="arrow" title="箭头 A" aria-label="箭头" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M10 4h10v10"/></svg></button>
+            <button data-mode="box" title="矩形 R" aria-label="矩形" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/></svg></button>
+            <button data-mode="arrow" title="箭头 A" aria-label="箭头"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M10 4h10v10"/></svg></button>
             <button data-mode="pen" title="画笔 P" aria-label="画笔"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1-5L17 3a1.3 1.3 0 0 1 2 0l2 2a1.3 1.3 0 0 1 0 2L8 20zM14 6l4 4"/></svg></button>
             <button data-mode="text" title="文字 T" aria-label="文字"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h16v3M12 4v16M8 20h8"/></svg></button>
             <button data-mode="mask" title="实心遮挡" aria-label="实心遮挡"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="currentColor"/></svg></button>
@@ -118,8 +120,25 @@
           </div>
         </div>
       </div>
-      <div class="tip"><span id="tip" role="status">试着在图上画一支箭头，拖动四角调整截图范围。</span><button id="reset">重置</button></div>
+      <div class="tip"><span id="tip" role="status">直接画框，再点颜色或线宽修改它。拖动四角调整截图范围。</span><button id="reset">重置</button></div>
       <noscript>交互体验需要 JavaScript。你仍可观看短片、查阅快捷键和使用安装说明。</noscript>
+  </section>
+  <section class="watch wrap section" id="movie" aria-label="产品视频">
+    <a class="poster" data-play="0" href="media/glide.mp4?v=26day" aria-label="从头播放 40 秒演示视频">
+      <img loading="lazy" src="media/cover.png?v=26day" width="1280" height="720" alt="湖面上一艘帆船，鼠标框选了它。">
+      <span><svg aria-hidden="true"><use href="#play"/></svg>播放　00:40</span>
+    </a>
+    <div><p class="eyebrow">GLIDE　/　产品视频</p>
+      <h2>点一下，跳到你想看的片段。</h2>
+      <div class="cue-list">
+        <a data-play="0" href="media/glide.mp4?v=26day#t=0"><time>00:00</time>刚复制的内容，去哪儿了？<svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a data-play="7.75" href="media/glide.mp4?v=26day#t=7.75"><time>00:07</time>回完消息，忘了要做什么<svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a data-play="15.25" href="media/glide.mp4?v=26day#t=15.25"><time>00:15</time>临时开会，来不及记笔记<svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a data-play="22.5" href="media/glide.mp4?v=26day#t=22.5"><time>00:22</time>在访达右键新建文件<svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a data-play="28.5" href="media/glide.mp4?v=26day#t=28.5"><time>00:28</time>画完框，再改颜色和粗细<svg aria-hidden="true"><use href="#play"/></svg></a>
+        <a data-play="33" href="media/glide.mp4?v=26day#t=33"><time>00:33</time>边滚动，边看拼好的长图<svg aria-hidden="true"><use href="#play"/></svg></a>
+      </div>
+    </div>
   </section>
   <section id="tour" class="wrap section" aria-labelledby="features-title">
     <div class="heading">
@@ -130,28 +149,28 @@
       <div class="scenes">
         <details name="scene" open data-picture="ink" data-size="1700 1232" data-alt="骑行手记的里程图已经标上编号和箭头，原位工具栏显示颜色、粗细、复制与保存。">
           <summary>截图与标注 <span>⇧ ⌘ X</span></summary>
-          <p>指向窗口，单击截取。也可以拖动框选，直接画箭头、改文字、加遮挡。按 ⌘ ↩ 复制，回到刚才的应用。</p>
-          <a class="link" href="media/glide.mp4?v=25xvl#t=2" data-play="2"><svg aria-hidden="true"><use href="#play"/></svg>看演示 <time>00:02</time></a>
+          <p>单击窗口或拖动框选，没选之前也能按 Esc 取消。默认画矩形，画完就能改颜色和线宽。按 A 画箭头，⌘ ↩ 复制返回。</p>
+          <a class="link" href="media/glide.mp4?v=26day#t=28.5" data-play="28.5"><svg aria-hidden="true"><use href="#play"/></svg>看演示 <time>00:28</time></a>
         </details>
         <details name="scene" data-picture="scroll" data-size="1524 952" data-alt="左侧向下滚动骑行路线，右侧长图预览显示完整路线和长图尺寸。">
           <summary>滚动长图 <span>⇧ ⌘ X &nbsp; → &nbsp; 2</span></summary>
           <p>截图时按 2，框住正文，照常往下滚。旁边能看到已经拼好的内容和尺寸，完成后还能裁切和标注。</p>
-          <a class="link" href="media/glide.mp4?v=25xvl#t=6.5" data-play="6.5"><svg aria-hidden="true"><use href="#play"/></svg>看演示 <time>00:06</time></a>
+          <a class="link" href="media/glide.mp4?v=26day#t=33" data-play="33"><svg aria-hidden="true"><use href="#play"/></svg>看演示 <time>00:33</time></a>
         </details>
         <details name="scene" data-picture="paste" data-size="1744 804" data-alt="深色剪贴板，左边为图片、文本、链接和文件的历史记录，右边是选中图片及识别文字。">
           <summary>剪贴板历史 <span>⇧ ⌘ V</span></summary>
           <p>开启记录后，搜文字、文件名或图片里的字。按 ⌘ Y 预览，回车按原格式取回，⌥ ↩ 取纯文本。</p>
-          <a class="link" href="media/glide.mp4?v=25xvl#t=10.5" data-play="10.5"><svg aria-hidden="true"><use href="#play"/></svg>看演示 <time>00:10</time></a>
+          <a class="link" href="media/glide.mp4?v=26day#t=0" data-play="0"><svg aria-hidden="true"><use href="#play"/></svg>看演示 <time>00:00</time></a>
         </details>
         <details name="scene" data-picture="quick" data-size="1020 680" data-alt="今日待办小窗，回车连续添加任务，空格勾选完成。">
           <summary>今日待办 <span>⇧ ⌘ L</span></summary>
           <p>直接输入，回车添加。输入框留空时，用 ↑ ↓ 选择，空格完成或恢复。按 Esc 收起清单，回到刚才的应用。</p>
-          <a class="link" href="media/glide.mp4?v=25xvl#t=16" data-play="16"><svg aria-hidden="true"><use href="#play"/></svg>看演示 <time>00:16</time></a>
+          <a class="link" href="media/glide.mp4?v=26day#t=7.75" data-play="7.75"><svg aria-hidden="true"><use href="#play"/></svg>看演示 <time>00:07</time></a>
         </details>
         <details name="scene" data-picture="today" data-size="1880 1236" data-alt="Glide 工作台，左侧是待办和速记，右侧是本地月历与常用文件。">
           <summary>工作台 <span>⌘ W 收起</span></summary>
           <p>今天的待办、常用文件和最近截图都放在这里。按 ⌘ W 关掉工作台，需要时依然能按快捷键叫出工具。</p>
-          <a class="link" href="media/glide.mp4?v=25xvl#t=19" data-play="19"><svg aria-hidden="true"><use href="#play"/></svg>看演示 <time>00:19</time></a>
+          <a class="link" href="media/glide.mp4?v=26day#t=12.75" data-play="12.75"><svg aria-hidden="true"><use href="#play"/></svg>看演示 <time>00:12</time></a>
         </details>
       </div>
       <figure>
@@ -172,7 +191,7 @@
       <div><dt>剪贴板历史</dt><dd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>V</kbd></dd></div>
       <div><dt>今日待办</dt><dd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>L</kbd></dd></div>
     </dl>
-    <p class="muted">0.12.0 新装默认开启这三组按键。升级保留原设置，在「使用偏好」点「启用 X / V / L」即可切换。遇到纯文本粘贴等冲突，可为指定应用暂停快捷键。</p>
+    <p class="muted">0.12.1 新装默认开启这三组按键。升级保留原设置，在「使用偏好」点「启用 X / V / L」即可切换。遇到纯文本粘贴等冲突，可为指定应用暂停快捷键。</p>
   </section>
   <section id="get" aria-labelledby="get-title">
     <div class="wrap install">
@@ -190,8 +209,8 @@
             <p>仅供本机使用，使用固定本地签名。<a id="digest" target="_blank" rel="noopener">查看 SHA-256 ↗</a></p>
           </div>
           <div id="source">
-            <a class="solid get-app" href="https://github.com/BinInk/Glide/releases/download/v0.12.0/Glide-0.12.0-arm64.dmg">下载 Glide 0.12.0　↓</a>
-            <p class="versions"><a href="https://github.com/BinInk/Glide/releases/download/v0.12.0/Glide-0.12.0-arm64.dmg.sha256">SHA-256 校验文件</a>　<a href="https://github.com/BinInk/Glide/archive/refs/tags/v0.12.0.zip">下载源码 ZIP</a>　<a href="https://github.com/BinInk/Glide/releases/tag/v0.12.0">发行说明 ↗</a></p>
+            <a class="solid get-app" href="https://github.com/BinInk/Glide/releases/download/v0.12.1/Glide-0.12.1-arm64.dmg"><svg aria-hidden="true"><use href="#mac"/></svg>下载 Mac 版 · 0.12.1</a>
+            <p class="versions"><a href="https://github.com/BinInk/Glide/releases/download/v0.12.1/Glide-0.12.1-arm64.dmg.sha256">SHA-256 校验文件</a>　<a href="https://github.com/BinInk/Glide/archive/refs/tags/v0.12.1.zip">下载源码 ZIP</a>　<a href="https://github.com/BinInk/Glide/releases/tag/v0.12.1">发行说明 ↗</a></p>
             <p>公开测试版采用临时签名，未经 Apple 公证。首次打开时 macOS 可能会拦截，升级可能需要重新授权。<a href="https://support.apple.com/zh-cn/102445">Apple 安全说明 ↗</a></p>
           </div>
           <ol>
@@ -204,7 +223,7 @@
       <details class="build"><summary>从源码构建 <span>开发者选项</span></summary>
         <p>准备好 Xcode 或命令行工具。首次签名会在登录钥匙串创建本机签名身份，先阅读<a href="https://github.com/BinInk/Glide/blob/main/Signing/README.md">签名说明</a>。</p>
         <div class="bar"><span>终端</span><button type="button" id="copybtn" class="link"><svg><use href="#copy"/></svg><span role="status">复制命令</span></button></div>
-        <pre tabindex="0"><code id="cmd">git clone --branch v0.12.0 --depth 1 https://github.com/BinInk/Glide.git &amp;&amp;
+        <pre tabindex="0"><code id="cmd">git clone --branch v0.12.1 --depth 1 https://github.com/BinInk/Glide.git &amp;&amp;
 cd Glide &amp;&amp;
 ./setup-signing.sh &amp;&amp;
 ./build.sh &amp;&amp;
@@ -213,9 +232,10 @@ open build/Glide.app</code></pre>
     </div>
   </section>
   <div class="wrap faq" aria-label="使用说明">
+    <details><summary>首次启动提示「Apple 无法验证 Glide」怎么办？</summary><p>公开测试版尚未公证。建议普通用户等待公证版。测试者请先核对 GitHub 发行页和校验值，阅读 <a href="https://support.apple.com/zh-cn/102445">Apple 的安全说明</a>。仅在确信来源与文件可信时，点「完成」，在尝试打开后一小时内前往「系统设置 → 隐私与安全性」查看 Glide 的「仍要打开」选项。若系统明确提示已损坏或有恶意软件，请停止安装。</p></details>
     <details><summary>使用哪些功能时，需要系统权限？</summary><p>截图和录屏需要屏幕录制权限。手动滚动截图无需辅助功能权限。自动粘贴和直接读取选中文字需要辅助功能权限。也可以先复制文字，或直接打开已有图片标注。</p></details>
     <details><summary>哪些内容会保存在本机？</summary><p>剪贴板记录需主动开启，默认保存在内存，也可以选择在本机持久保存。待办和速记使用本地日历，不会读取系统日历。使用远端 AI 功能时，内容可能发送至自行配置的服务并产生费用。</p></details>
-    <details id="media"><summary>想分享 Glide？下载产品短片</summary><p>《截一张图，约一次骑行》共 24 秒。用 Glide 的原生样例界面和动画演示截图、长图、剪贴板与待办，配有原创音乐和中文字幕。</p><p class="downloads"><a href="media/glide.mp4?v=25xvl" download>横屏 MP4 · 1920 × 1080 ↓</a><a href="media/glide-vertical.mp4?v=25xvl" download>竖屏 MP4 · 1080 × 1920 ↓</a><a href="media/cover.png?v=25xvl" download>封面 PNG ↓</a></p></details>
+    <details id="media"><summary>想分享 Glide？下载产品短片</summary><p>《刚才复制的，还在》共 40 秒。原生样例界面与动画演示剪贴板、待办、录音后本机转录、访达右键新建、截图标注和长图，配有原创音乐和中文字幕。</p><p class="downloads"><a href="media/glide.mp4?v=26day" download>横屏 MP4 · 1920 × 1080 ↓</a><a href="media/glide-vertical.mp4?v=26day" download>竖屏 MP4 · 1080 × 1920 ↓</a><a href="media/cover.png?v=26day" download>封面 PNG ↓</a></p></details>
   </div>
 </main>
 <footer class="wrap">
@@ -225,17 +245,17 @@ open build/Glide.app</code></pre>
   <a href="#top">回到顶部 ↑</a>
 </footer>
 <dialog id="film" aria-label="Glide 产品短片">
-  <div class="filmhead"><span>Glide　/　截一张图，约一次骑行</span><button class="close" aria-label="关闭短片" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
-  <video data-portrait="media/glide-vertical.mp4?v=25xvl" data-landscape="media/glide.mp4?v=25xvl" controls playsinline preload="none" poster="media/cover.png?v=25xvl" width="1920" height="1080" aria-label="截一张图，约一次骑行。">
-    <source src="media/glide.mp4?v=25xvl" type="video/mp4">
-    <track kind="captions" src="media/zh.vtt?v=25xvl" srclang="zh" label="简体中文">
-    <a href="media/glide.mp4?v=25xvl">下载短片</a>
+  <div class="filmhead"><span>Glide　/　刚才复制的，还在</span><button class="close" aria-label="关闭短片" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+  <video data-portrait="media/glide-vertical.mp4?v=26day" data-landscape="media/glide.mp4?v=26day" controls playsinline preload="none" poster="media/cover.png?v=26day" width="1920" height="1080" aria-label="刚才复制的，还在。">
+    <source src="media/glide.mp4?v=26day" type="video/mp4">
+    <track kind="captions" src="media/zh.vtt?v=26day" srclang="zh" label="简体中文">
+    <a href="media/glide.mp4?v=26day">下载短片</a>
   </video>
   <div class="chapters" aria-label="跳转章节">
-    <button data-cue="0">片头</button><button data-cue="2">截图</button><button data-cue="6.5">长图</button>
-    <button data-cue="10.5">剪贴板</button><button data-cue="16">待办</button><button data-cue="19">工作台</button>
+    <button data-cue="0">剪贴板</button><button data-cue="7.75">待办</button><button data-cue="15.25">会议</button>
+    <button data-cue="22.5">新建文件</button><button data-cue="28.5">截图</button><button data-cue="33">长图</button>
   </div>
-  <p class="failure" hidden>视频暂时无法播放。<a href="media/glide.mp4?v=25xvl" download>下载 MP4</a></p>
+  <p class="failure" hidden>视频暂时无法播放。<a href="media/glide.mp4?v=26day" download>下载 MP4</a></p>
 </dialog>
 </body>
 </html>

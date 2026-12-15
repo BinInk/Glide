@@ -424,3 +424,50 @@ h1{font:600 clamp(96px,10.2vw,154px)/.98 -apple-system,BlinkMacSystemFont,"Helve
 @media(max-width:1000px) and (min-width:761px){.mast{min-height:495px}.keyboard{width:59%}}
 @media(max-width:760px){#platform,.trust{font-size:12px}#platform{margin-top:14px}.trust{position:relative;z-index:1}.keyboard{margin-top:-3px}.mast{padding-top:32px}}
 @media(max-width:360px){#platform,.trust{font-size:11px}.mast{padding-top:24px}}
+
+/* The full film is available in the header and next to the Mac download.
+   Chapter links keep a usable media URL even when scripts are disabled. */
+.watch-top{display:inline-flex;align-items:center;gap:6px}
+.watch-top svg:not(.flow){width:13px}
+.opening .actions{gap:18px}
+.get-app svg:not(.flow){width:21px;height:21px}
+.actions .solid{gap:10px;padding-inline:20px}
+.actions .play{display:flex;align-items:center;gap:11px;padding:4px 14px 4px 4px;border:1px solid var(--line);border-radius:10px;line-height:1.2;font-size:14px;min-height:50px}
+.actions .play time{display:block;margin-top:3px;font-size:11px}
+.film-still{display:grid;place-items:center;width:67px;height:40px;background:linear-gradient(#1212110a,#12121130),url(media/lake.jpg) 59% 77% / auto 153%;border-radius:6px;overflow:hidden}
+.actions .film-still svg:not(.flow){width:26px;height:26px;padding:6px;background:#161616e6;color:white;border-radius:50%;transition:transform .22s ease}
+.actions .play:hover{opacity:1;background:var(--wash)}
+.actions .play:hover svg{transform:scale(1.12)}
+.watch{display:grid;grid-template-columns:1.48fr 1fr;gap:6%;align-items:center}
+.watch .poster{display:block;position:relative;overflow:hidden;border-radius:13px;box-shadow:0 0 0 1px var(--line)}
+.watch .poster img{transition:transform .55s ease}
+.poster:hover img{transform:scale(1.035)}
+.poster span{display:inline-flex;align-items:center;gap:8px;position:absolute;left:5%;bottom:8%;font-size:14px;font-weight:500;background:#141412ed;color:white;border-radius:30px;padding:10px 18px}
+.watch h2{font-size:clamp(21px,1.95vw,28px);letter-spacing:-.04em;margin:10px 0 24px}
+.cue-list a{display:flex;align-items:center;gap:19px;font-size:15px;min-height:46px;border-top:1px solid var(--line)}
+.cue-list svg{margin-left:auto;opacity:.5}
+.cue-list a:hover svg{opacity:1}
+.cue-list a:hover{background:color-mix(in srgb,var(--wash) 60%,transparent)}
+.faq p a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:965px){
+  .watch{grid-template-columns:1fr;gap:34px}
+  .actions .solid{padding-inline:14px}
+  .opening .actions{gap:12px}
+  .actions .play{padding-right:10px;gap:9px}
+  .film-still{width:52px}
+  .actions .solid{min-height:50px}
+}
+@media(max-width:760px){
+  .opening .actions{gap:10px}
+  .watch h2{margin-bottom:18px}
+  .controlbar{padding-top:18px}
+  .chapters{gap:6px;padding-inline:9px}
+  .tools{--tool-size:clamp(23px,6.55vw,36px);gap:1px;padding:5px}
+}
+@media(max-width:370px){
+  .actions .solid{padding-inline:10px;font-size:13px;gap:6px}
+  .actions .play{gap:6px;font-size:13px;padding-right:7px}
+  .film-still{width:41px}
+  .tools .mini{padding-inline:5px}
+  .cue-list a{font-size:14px;gap:10px}
+}
