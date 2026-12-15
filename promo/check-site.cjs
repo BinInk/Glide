@@ -112,6 +112,7 @@ async function run() {
       pad=await page.locator('#pad').boundingBox();
       const draw=()=>gesture(pad.x+33,pad.y+21,pad.x+pad.width*.62,pad.y+pad.height*.65);
       assert.equal(await page.getAttribute('[data-mode=box]','aria-pressed'),'true');
+      assert.match(await page.getAttribute('#pad','aria-label'),/默认拖动画矩形/);
       await draw();
       const pixels=()=>page.locator('#pad').evaluate(c=>c.toDataURL());
       const drawn=await pixels();
