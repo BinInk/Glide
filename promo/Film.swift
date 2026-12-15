@@ -1,4 +1,4 @@
-// Glide / East Bank — 24s @ 30 fps. Top-left design coordinates, sRGB working space.
+// Glide / East Bank — 40s @ 30 fps. Top-left design coordinates, sRGB working space.
 // Native sample windows are from Previews/. Motion, mouse gestures and typing are staged.
 import AppKit
 import ImageIO
@@ -161,45 +161,18 @@ let taskWindow=crop(quick,54,45,912,590)
 let thumb=crop(scroll,1137,145,258,557), side=crop(scroll,1066,58,404,838)
 let chatText="周六沿江骑行 14 公里，从东岸码头出发。"
 let task="核对山地路线的补给点"
-func notification(_ t:Double,_ scale:Double,_ y:Double) {
-    let a=arrive(t*1.75), b=step(t,0.12,0.28)
-    let s=scale*(1+0.04*sin(a*pi)-0.14*(1-a))
-    layer(a){
-        pivot(cx,y-120*(1-a),425,92,s){
-            float(0,0,850,184,43,white.withAlphaComponent(0.97)){
-                layer {
-                    cg.addEllipse(in:box(32,33,118,118));cg.clip()
-                    place(lake,-51,30,339)
-                }
-                text("骑行小队",182,57,33,graphite,.medium)
-                text("现在",806,57,28,graphite,.regular,1)
-                layer(b){text("周六骑多远？从哪儿出发？",180,119,47,black,.medium)}
-            }
-        }
-    }
-}
 func cover(){
     if portrait {outro(1.3);return}
     landscape(2.4)
     logo(700,157,151)
     text("Glide",882,225,146,black,.semibold)
-    text("截一张图，约一次骑行。",980,401,55,black,.medium,0.5)
+    text("刚复制的内容，又要回去找？",980,401,55,black,.medium,0.5)
     let x=767.0,y=598.0
     cg.setStrokeColor(black.cgColor);cg.setLineWidth(2.0);cg.stroke(box(x,y,580,295))
     for u in [x,x+580] {for v in [y,y+295] {
         rect(u-7,v-7,14,14,black,3);rect(u-5,v-5,10,10,white,1)
     }}
     pointer(x+580,y+295)
-}
-func opening(_ t:Double){
-    landscape(t)
-    let a=step(t,1.64,0.36)
-    signature()
-    layer(1-a){notification(t+0.04,portrait ? 1.08:1.33,(portrait ? 679:381)-95*a)}
-    if t>1.45{keys(["⇧","⌘","X"],"截取窗口",t-1.45)}
-    layer(step(t,1.53,0.44)){
-        pointer(cx+(portrait ? 310:500)-a*154,cy+205-a*130)
-    }
 }
 func window(_ t:Double) {
     landscape(2+t,0.32)
@@ -239,31 +212,6 @@ func arrow(_ v:Double)->(Double,Double) {
         path.addLine(to:pt(x-23*v,y-25*v));path.closeSubpath();shape(path,blue)
     }
     return (x,y)
-}
-func annotate(_ t:Double) {
-    landscape(3.25+t,0.74)
-    let a=step(t,0.02,0.31), m=step(t,0.42,0.68), v=step(t,1.15,0.50)
-    let zoom=step(t,0.52,0.89)*(1-step(t,1.84,0.74)),copy=step(t,2.14,0.52)
-    let exit=step(t,2.88,0.37)
-    let factor=(portrait ? 0.70:0.79)+zoom*(portrait ? 0.86:0.362)
-    let anchorX=mix(720,portrait ? 1060:773,zoom),anchorY=mix(505,397,zoom)
-    let dest=(portrait ? 961.0:460.0)+zoom*(portrait ? 51:-14)
-
-    layer(1-exit){
-        pivot(cx+exit*495,dest-exit*228,anchorX,anchorY,factor*(1-exit*0.65)) {
-            frame(chart,0,0,1440,3)
-            let (x,y)=arrow(v)
-            layer(a*(1-step(zoom,0.01,0.12))){
-                frame(tools,63,825+48*(1-a),1316,21)
-                if copy>0.94{rect(1160,842,143,62,white.withAlphaComponent(0.16),11)}
-            }
-            let px=mix(mix(172,x,m),1230,copy),py=mix(mix(871,y,m),870,copy)
-            pointer(px,py-sin(pi*m)*112-47*sin(pi*copy),t<1 ? t-0.36:t<2 ? t-1.15:t-2.67)
-        }
-    }
-    if portrait{heading(t<2.30 ? "标出周六的里程。" : "复制，回到原处。",278,68)}
-    if t>=2.31 {keys(["⌘","↩"],"复制并返回",t-2.31)}
-    else if !portrait {heading("标出周六的里程",968,44)}
 }
 // One continuous 980 × 2120 document feeds both the viewport and the growing thumbnail.
 let rawChart=crop(paste,1092,163,618,343)
@@ -446,7 +394,7 @@ func workbench(_ t:Double){
     if t>1.36 && t<2.28 {keys(["⌘","W"],"收起工作台",t-1.36)}
 }
 func outro(_ t:Double) {
-    landscape(21.5+t)
+    landscape(37+t)
     let a=arrive(t*1.83),b=arrive((t-0.17)*1.72)
     let center=portrait ? 535.0:215.0, s=portrait ? 1.11:1.0
     layer(a) {
@@ -459,33 +407,211 @@ func outro(_ t:Double) {
         text("github.com/BinInk/Glide",cx,center+149+30*(1-b),portrait ? 47:42,black,.medium,0.5,"Menlo")
     }
 }
+// The five interruptions share the same ride, chat and meeting. No private data or live audio.
+func interruption(_ t:Double, _ lead:String, _ question:String, _ code:String, _ duration:Double) {
+    landscape(t+3,0.45)
+    let intro=arrive(t*1.8), second=arrive((t-0.17)*1.55), out=step(t,duration-0.25,0.25)
+    let y=portrait ? 660.0:310.0
+    signature()
+    layer(1-out){
+        let small=portrait ? 42.0:34.0
+        layer(intro) {
+            heading(lead,y-55+25*(1-intro),portrait ? 56:61,graphite)
+        }
+        layer(second){
+            heading(question,y+63+42*(1-second),portrait ? 72:95,black)
+            let x=cx-182, at=y+225
+            rect(x,at,364,74,black,37)
+            text(code,cx,at+36,small-4,paper,.medium,0.5)
+        }
+    }
+}
+func meeting(_ t:Double) {
+    landscape(t+17,0.29)
+    let appear=arrive(t*1.9), end=step(t,4.99,0.26)
+    let stop=step(t,1.94,0.20), convert=step(t,2.86,0.27)
+    let y=portrait ? 924.0:532.0
+    heading(t<2.20 ? "先问大家，能录音吗？" : "会后，在本机转成文字。",portrait ? 387:123,portrait ? 64:68)
+    layer(appear*(1-end)) {
+        pivot(cx,y+(1-appear)*36,550,275,(portrait ? 0.87:1.1)*(1+0.035*step(t,1.5,2.0))) {
+            float(0,0,1100,550,32,white) {
+                text("会议记录",51,57,40,black,.semibold)
+                let live=t>=0.55 && t<2.05
+                if t>=0.55 {
+                    text(live ? (t<1.5 ? "00:01":"00:02"):"沿江骑行.m4a",1044,57,29,graphite,.medium,1)
+                }
+                rect(45,105,1010,2,color(0xe3e3de))
+                if t<0.55{
+                    rect(50,145,155,66,black,14)
+                    text("录音",127,177,32,white,.medium,0.5)
+                    text("已征得参与者同意",50,326,36,graphite)
+                } else if stop<1 {
+                    rect(50,145,163,64,color(0xeeeeeb),12)
+                    text("暂停",131,175,30,black,.medium,0.5)
+                    rect(815,145,234,64,black,12)
+                    text("停止并保存",932,175,30,white,.medium,0.5)
+                    for j in 0..<89 {
+                        let u=Double(j),envelope=pow(sin(pi*(u+0.4)/89),0.56)
+                        let amp=7+envelope*(26+82*abs(sin(u*0.51-t*6)*cos(u*0.10+t*3)))
+                        rect(62+11*u,351-amp/2,5.6,amp,black.withAlphaComponent(j<78 ? 0.83:0.23),3)
+                    }
+                    text("正在录制麦克风声音",550,479,29,graphite,.regular,0.5)
+                } else {
+                    rect(48,142,256,66,color(0xf1f1ee),14)
+                    text("简体中文",176,175,31,black,.medium,0.5)
+                    rect(811,143,236,66,black,14)
+                    text("本机转录",929,175,31,white,.medium,0.5)
+                    if convert<1 {
+                        text("已保存录音",51,341,37,graphite)
+                    } else {
+                        text("逐字稿",50,267,28,graphite,.medium)
+                        let entries=["周六八点，在东岸码头集合。","我来核对路线上的补给点。"]
+                        for (i,s) in entries.enumerated() {
+                            let a=arrive((t-3.10-Double(i)*0.34)*1.83)
+                            layer(a) { text(s,50,343+Double(i)*80+22*(1-a),42,black,.medium) }
+                        }
+                    }
+                }
+            }
+            let x=mix(127,930,step(t,0.67,1.15))
+            pointer(x,179+123*sin(pi*step(t,0.67,1.15)),t<1 ? t-0.47:t<2.41 ? t-1.92:t-2.85)
+        }
+    }
+    heading(t<2.2 ? "对话照常，Glide 录下声音。" : "示例转录结果 · 需本机语音资源",portrait ? 1370:961,portrait ? 40:35,graphite)
+}
+func newFile(_ t:Double) {
+    landscape(22+t,0.35)
+    let enter=arrive(t*1.64), reveal=step(t,0.74,0.20), sub=step(t,1.53,0.18)
+    let save=step(t,2.85,0.23), done=step(t,4.35,0.18), exit=step(t,5.73,0.27)
+    let title=t<2.85 ? "写纪要，先开编辑器？" : "就在当前文件夹新建。"
+    heading(title,portrait ? 392:120,portrait ? 65:66)
+    layer(enter*(1-exit)){
+        pivot(cx,cy+38*(1-enter),578,340,(portrait ? 0.86:1.015)*(1+0.032*sub)) {
+            float(0,0,1156,680,31,white) {
+                rect(0,0,1156,102,color(0xf4f4f1))
+                for i in 0...2 {dot(49+Double(i)*35,50,11,color(0xc8c8c2))}
+                text("骑行小队",202,50,37,black,.semibold)
+                text("Finder",1095,50,30,graphite,.medium,1)
+                for (i,name) in ["路线图.png","集合地点.txt","骑行纪要.md"].enumerated() {
+                    let dy=169.0+Double(i)*80.0
+                    layer(i==2 ? done:1) {
+                        if i==2 {rect(28,dy-36,1100,72,color(0xe8e8e4),11)}
+                        rect(61,dy-24,38,48,color(0xc7c7bf),5)
+                        rect(64,dy-21,32,42,white,3)
+                        for n in 0...2 {rect(71,dy-10+Double(n)*9,18,2,graphite)}
+                        text(name,122,dy,32,black,.medium)
+                    }
+                }
+            }
+            layer(reveal*(1-save)) {
+                float(239,279,340,226,18,color(0xf8f8f6)){
+                    if sub>0{rect(9,12,322,62,black,10)}
+                    text("新建文件",30,41,34,sub>0 ? white:black,.medium)
+                    text("›",310,39,38,sub>0 ? white:black,.semibold,1)
+                    text("粘贴为文件…",30,111,32,black)
+                    text("复制路径",30,176,32,black)
+                }
+                layer(sub){
+                    float(579,272,454,347,20,color(0xf8f8f6)){
+                        for (i,item) in ["纯文本 (.txt)","Markdown (.md)","CSV 表格 (.csv)","JSON (.json)","我的模板…"].enumerated(){
+                            let on=i==1 && t>2.24
+                            if on{rect(10,77,434,63,black,10)}
+                            text(item,31,44+Double(i)*65,33,on ? white:black,.medium)
+                        }
+                    }
+                }
+            }
+            layer(save*(1-done)){
+                float(152,135,852,386,24,paper){
+                    text("新建 Markdown",47,57,38,black,.semibold)
+                    rect(42,111,770,81,white,11)
+                    let name=t<3.32 ? "未命名.md" : "骑行纪要.md"
+                    text(name,66,152,38,black,.medium)
+                    text("位置　骑行小队",52,242,30,graphite)
+                    rect(628,282,181,68,black,15)
+                    text("创建",718,316,32,white,.medium,0.5)
+                }
+            }
+            let a=step(t,0.18,0.56),b=step(t,0.99,0.59),c=step(t,1.75,0.67),d=step(t,3.56,0.65)
+            let x=389-150*a+259*b+302*c+73*d, y=534-255*a+41*b+63*c+68*d
+            pointer(x,y,t<1.4 ? t-0.71:t<3.3 ? t-2.79:t-4.29)
+        }
+    }
+    heading(t<3 ? "启用 Glide 访达扩展后，在空白处右键。" : "输入文件名，点「创建」。",portrait ? 1378:972,portrait ? 39:36,graphite)
+}
+func boxDemo(_ t:Double){
+    landscape(30+t,0.62)
+    let enter=arrive(t*2.9), draw=step(t,0.14,0.75), recolor=step(t,1.39,0.10), heavy=step(t,2.14,0.12)
+    let s=portrait ? 0.82:0.96, y=portrait ? 975.0:543.0
+    heading(t<1.19 ? "默认画框，拖出范围。" : "刚画好的框，直接调。",portrait ? 384:113,portrait ? 67:64)
+    layer(enter) {
+        pivot(cx,y,562,350,s) {
+            float(0,0,1124,706,22,white){
+                place(crop(chart,450,169,966,572),0,0,1124)
+                rect(0,0,1124,230,color(0xf6f1e5))
+                text("本周骑行距离",45,67,32,graphite,.medium)
+                text("48.6 公里",44,143,62,black,.semibold)
+                if draw>0 {
+                    cg.setStrokeColor((recolor>0 ? color(0xca4537):black).cgColor)
+                    cg.setLineWidth(4+7*heavy)
+                    cg.stroke(box(737,178,148*draw,378*draw))
+                }
+            }
+            let x0=737+148*draw,y0=178+378*draw
+            let a=step(t,0.92,0.43),b=step(t,1.61,0.48),c=step(t,2.35,0.39)
+            float(60,570,1004,113,20,white){
+                text("矩形",43,56,31,black,.semibold)
+                for (i,col) in [black,color(0xca4537),color(0xe99a21),color(0x2a735f),color(0x2360b1)].enumerated(){
+                    let x=209+Double(i)*61
+                    dot(x,56,19,col)
+                    if i==(recolor>0 ? 1:0){cg.setLineWidth(3);cg.setStrokeColor(black.cgColor);cg.strokeEllipse(in:box(x-26,30,52,52))}
+                }
+                text("线宽",529,56,30,graphite)
+                for i in 0..<4 {
+                    let x=679+Double(i)*77,height=[3.0,6.0,11.0,17.0][i]
+                    if i==(heavy>0 ? 2:1) {rect(x-32,24,64,64,color(0xe8e8e4),10)}
+                    rect(x-20,56-height/2,40,height,black,height/2)
+                }
+            }
+            let x=mix(mix(x0,330,a),893,b)
+            pointer(x, mix(y0,626,a)-sin(a*pi)*107-42*sin(pi*b)+36*c,t<1.75 ? t-1.38:t-2.12)
+        }
+    }
+    if t<2.48 {heading("不用切换到选择工具。",portrait ? 1372:977,40,graphite)}
+    else {keys(["⌘","↩"],"复制并返回",t-2.48)}
+}
+
 func draw(_ t:Double){
     layer {
         if portrait{cg.translateBy(x:0,y:840)}
         rect(0,0,w,h,paper)
         switch t {
         case ..<0: cover()
-        case ..<2: opening(t)
-        case ..<3.25: window(t-2)
-        case ..<6.5: annotate(t-3.25)
-        case ..<10.5: panorama(t-6.5)
-        case ..<13.75: clipboard(t-10.5)
-        case ..<16: reply(t-13.75)
-        case ..<19: tasks(t-16)
-        case ..<21.5: workbench(t-19)
-        default: outro(t-21.5)
+        case ..<2.25: interruption(t+0.12,"刚才复制的集合地点，","又得翻回去找？","剪贴板历史",2.37)
+        case ..<5.5: clipboard(t-2.25)
+        case ..<7.75: reply(t-5.5)
+        case ..<9.75: interruption(t-7.75,"回了条消息，","刚要做什么来着？","今日待办",2)
+        case ..<12.75: tasks(t-9.75)
+        case ..<15.25: workbench(t-12.75)
+        case ..<17.25: interruption(t-15.25,"临时开会，","边听边记，跟不上？","会议记录",2)
+        case ..<22.5: meeting(t-17.25)
+        case ..<28.5: newFile(t-22.5)
+        case ..<29.75: window(t-28.5)
+        case ..<33: boxDemo(t-29.75)
+        case ..<37: panorama(t-33)
+        default: outro(t-37)
         }
     }
 }
 if let dir=samples {
-    let times=[-1.0,1.0,2.8,3.7,4.82,5.5,6.08,7.3,8.6,9.9,11.1,12.6,13.35,14.46,15.4,16.7,18.45,19.45,20.6,23.4]
+    let times=[-1.0,1.5,4.4,6.9,9.1,11.9,14.4,16.5,18.6,19.9,21.65,25.0,26.5,27.85,29.3,30.65,32.15,35.6,38.6]
     for (n,t) in times.enumerated() {
         draw(t)
         let image=NSBitmapImageRep(cgImage:cg.makeImage()!)
         try image.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:dir+"/still-\(n).png"))
     }
 } else {
-    for f in 0..<720 {
+    for f in 0..<1200 {
         try autoreleasepool{
             draw(Double(f)/30)
             try FileHandle.standardOutput.write(contentsOf:Data(bytesNoCopy:mem,count:W*H*4,deallocator:.none))

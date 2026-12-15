@@ -4,7 +4,7 @@
 
 ~~~sh
 GLIDE_PACKAGE_APP=/Applications/Glide.app ./package.sh
-(cd build && shasum -a 256 -c Glide-0.12.0.dmg.sha256)
+(cd build && shasum -a 256 -c Glide-0.12.1.dmg.sha256)
 ~~~
 
 包、校验文件和 2× 背景预览都输出到 `build/`，可通过 `GLIDE_BUILD_DIR` 改变输出路径。打包时会检查版本号、构建号和标识符，再验证签名。本机开发证书只用于这台 Mac，不可将本机版作为已公证的公开版本发布。
@@ -13,7 +13,7 @@ GLIDE_PACKAGE_APP=/Applications/Glide.app ./package.sh
 
 在 Apple Silicon Mac 运行 `./package.sh --public-preview`。它在 `build/public-preview/` 独立编译，使用 ad hoc 签名并验证三个组件，不访问本机开发证书，不安装应用，不覆盖默认构建。该模式忽略本机包路径及输出目录覆盖选项。默认脚本遇到身份检查错误时不会切换为临时签名。
 
-上传 GitHub Release 的文件只有 `Glide-0.12.0-arm64.dmg` 和同名 `.sha256`。前者为测试包，未经 Developer ID 签名和 Apple 公证。新版本要重新核对版本号、架构、哈希和下载地址。校验值仅用于比对文件完整性。
+上传 GitHub Release 的文件只有 `Glide-0.12.1-arm64.dmg` 和同名 `.sha256`。前者为测试包，未经 Developer ID 签名和 Apple 公证。新版本要重新核对版本号、架构、哈希和下载地址。校验值仅用于比对文件完整性。
 
 ## 界面和资产
 

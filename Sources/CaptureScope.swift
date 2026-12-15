@@ -34,8 +34,62 @@ struct ScreenRegion {
     }
 }
 
-private final class RegionPanel: NSPanel {
+// The mode strip may be first responder before the first mouseDown. Route Escape
+// at the panel too, including AppKit's cancelOperation: and Cmd-W equivalents.
+final class RegionPanel: NSPanel {
+    var cancelPicking: (() -> Void)?
     override var canBecomeKey: Bool { true }
+    override func cancelOperation(_ sender: Any?) { cancelPicking?() }
+    override func sendEvent(_ event:NSEvent) {
+        if event.type == .keyDown, Self.isCancel(event) { cancelPicking?(); return }
+        super.sendEvent(event)
+    }
+    override func performKeyEquivalent(with event:NSEvent) -> Bool {
+        if Self.isCancel(event) { cancelPicking?(); return true }
+        return super.performKeyEquivalent(with:event)
+    }
+    static func isCancel(_ key:NSEvent) -> Bool {
+        key.keyCode == UInt16(kVK_Escape) ||
+        (key.keyCode == UInt16(kVK_ANSI_W) && key.modifierFlags.intersection([.command,.control,.option,.shift]) == .command)
+    }
+}
+
+// A temporary Escape hotkey covers the gap while the app is hidden to freeze
+// the other app's screen. No global event tap or Accessibility permission.
+private final class CaptureEscape {
+    private var handler:EventHandlerRef?
+    private var key:EventHotKeyRef?
+    private var local:Any?
+    let cancel:()->Void
+    init(_ cancel:@escaping ()->Void) {
+        self.cancel = cancel
+        local = NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
+            guard let self, NSApp.modalWindow == nil, RegionPanel.isCancel(event) else { return event }
+            self.cancel()
+            return nil
+        }
+        var spec = EventTypeSpec(eventClass:OSType(kEventClassKeyboard),eventKind:UInt32(kEventHotKeyPressed))
+        guard InstallEventHandler(GetApplicationEventTarget(), { _,event,info in
+            guard let event, let info else { return OSStatus(eventNotHandledErr) }
+            var id = EventHotKeyID()
+            guard GetEventParameter(event,EventParamName(kEventParamDirectObject),EventParamType(typeEventHotKeyID),nil,
+                MemoryLayout<EventHotKeyID>.size,nil,&id) == noErr, id.signature == 0x474C4553, id.id == 1 else {
+                return OSStatus(eventNotHandledErr)
+            }
+            let owner = Unmanaged<CaptureEscape>.fromOpaque(info).takeUnretainedValue()
+            // Never detach a handler while Carbon is invoking it. A later
+            // capture owns a different listener and cannot receive this cancel.
+            DispatchQueue.main.async { [weak owner] in owner?.cancel() }
+            return noErr
+        },1,&spec,Unmanaged.passUnretained(self).toOpaque(),&handler) == noErr else { return }
+        let id = EventHotKeyID(signature:0x474C4553,id:1)
+        RegisterEventHotKey(UInt32(kVK_Escape),0,id,GetApplicationEventTarget(),0,&key)
+    }
+    deinit {
+        if let key { UnregisterEventHotKey(key) }
+        if let handler { RemoveEventHandler(handler) }
+        if let local { NSEvent.removeMonitor(local) }
+    }
 }
 
 final class RegionCanvas: NSView {
@@ -64,7 +118,8 @@ final class RegionCanvas: NSView {
         modeBar = bar
     }
     private var header: CaptureModeHeader {
-        CaptureModeHeader(mode:mode) { [weak self] in self?.changeMode($0) }
+        CaptureModeHeader(mode:mode,choose:{ [weak self] in self?.changeMode($0) },
+                          cancel:{ [weak self] in self?.cancelOperation(nil) })
     }
     func updateMode(_ next: QuickCaptureMode) {
         guard anchor == nil else { return }
@@ -225,11 +280,12 @@ final class RegionCanvas: NSView {
             needsDisplay = true
         }
     }
+    override func cancelOperation(_ sender: Any?) {
+        anchor = nil; pressed = nil; dragging = false; region = nil
+        ended(nil,nil)
+    }
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == UInt16(kVK_Escape) ||
-           (event.modifierFlags.intersection([.command,.control,.option,.shift]) == .command && event.keyCode == UInt16(kVK_ANSI_W)) {
-            ended(nil,nil); return
-        }
+        if RegionPanel.isCancel(event) { cancelOperation(nil); return }
         if quick, anchor == nil, event.modifierFlags.intersection([.command,.control,.option,.shift]).isEmpty,
            let next = QuickCaptureMode.keyMode(event.charactersIgnoringModifiers) { changeMode(next); return }
         if autoSelect, anchor == nil, let hover,
@@ -259,7 +315,25 @@ final class RegionCanvas: NSView {
 }
 
 final class RegionPicker {
-    private var windows = [NSPanel]()
+    private var windows = [RegionPanel]()
+    private var escape: CaptureEscape?
+    private var preparation: (token:UUID, cancelled:()->Void)?
+    private func armEscape() {
+        if escape == nil { escape = CaptureEscape { [weak self] in self?.close(nil) } }
+    }
+    func prepare(cancelled:@escaping ()->Void) -> UUID {
+        let token = UUID()
+        preparation = (token,cancelled)
+        armEscape()
+        return token
+    }
+    func isPreparing(_ token:UUID) -> Bool { preparation?.token == token }
+    func endPreparation(_ token:UUID) -> Bool {
+        guard isPreparing(token) else { return false }
+        preparation = nil
+        escape = nil
+        return true
+    }
     private var observer: NSObjectProtocol?
     private var completion: ((ScreenRegion?) -> Void)?
 
@@ -278,6 +352,7 @@ final class RegionPicker {
     func present(backgrounds: [CGDirectDisplayID:FrozenDisplay] = [:], _ finish: @escaping (ScreenRegion?) -> Void) {
         guard windows.isEmpty else { return }
         completion = finish
+        armEscape()
         observer = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.close(nil) }
         NSApp.unhide(nil)
         NSApp.activate()
@@ -285,6 +360,7 @@ final class RegionPicker {
             guard let id = ScreenRegion.displayID(screen) else { continue }
             if !backgrounds.isEmpty, backgrounds[id]?.size != screen.frame.size { continue }
             let panel = RegionPanel(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            panel.cancelPicking = { [weak self] in self?.close(nil) }
             panel.setFrame(screen.frame, display: false)
             panel.level = .screenSaver
             panel.backgroundColor = .clear
@@ -309,6 +385,7 @@ final class RegionPicker {
                 self?.close(rect.map { ScreenRegion(displayID:id,localRect:$0,window:window) })
             }
             panel.contentView = canvas
+            windows.append(panel)
             panel.orderFrontRegardless()
             panel.makeFirstResponder(canvas)
             let pointer = NSEvent.mouseLocation
@@ -316,16 +393,26 @@ final class RegionPicker {
                 panel.makeKey()
                 canvas.track(panel.convertPoint(fromScreen:pointer))
             }
-            windows.append(panel)
         }
         if windows.isEmpty { close(nil) }
+        else if let first = windows.first, !windows.contains(where:{ $0.isKeyWindow }) {
+            first.makeKeyAndOrderFront(nil)
+            first.makeFirstResponder(first.contentView)
+        }
     }
     func close(_ region: ScreenRegion?) {
         if let observer { NotificationCenter.default.removeObserver(observer); self.observer = nil }
-        windows.forEach { $0.orderOut(nil) }
+        let cancelled = preparation?.cancelled
+        preparation = nil
+        escape = nil
+        windows.forEach {
+            $0.cancelPicking = nil
+            ($0.contentView as? RegionCanvas)?.ended = { _,_ in }
+            $0.orderOut(nil)
+        }
         windows.removeAll()
         let finish = completion
         completion = nil
-        finish?(region)
+        if let cancelled { cancelled() } else { finish?(region) }
     }
 }

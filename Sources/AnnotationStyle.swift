@@ -34,8 +34,9 @@ extension AnnotationTool {
 
 extension AnnotationModel {
     var selectedStyleMark: ImageMark? {
-        guard tool == .select, let selected else { return nil }
-        return marks.first { $0.id == selected }
+        if tool == .select, let selected { return marks.first { $0.id == selected } }
+        guard let recentStyleID, let last = marks.last, last.id == recentStyleID, last.tool == tool else { return nil }
+        return last
     }
     var styleTool: AnnotationTool { selectedStyleMark?.tool ?? tool }
     var styleColor: MarkColor { selectedStyleMark?.color ?? color }
@@ -61,7 +62,8 @@ extension AnnotationModel {
         if var mark = selectedStyleMark {
             mark.color = ink
             replace(mark)
-        } else { color = ink }
+        }
+        if tool != .select || selected == nil { color = ink }
         focusRequest = UUID()
     }
 
@@ -71,7 +73,8 @@ extension AnnotationModel {
         if var mark = selectedStyleMark {
             mark.width = min(100_000,max(1, next.points(mark.tool) * selectionUnit))
             replace(mark)
-        } else {
+        }
+        if tool != .select || selected == nil {
             weights[key] = next
             preferences?.set(next.rawValue,forKey:key)
         }
@@ -109,7 +112,7 @@ struct MarkStyleBar: View {
                             .padding(3.5)
                             .overlay(Circle().strokeBorder(Color.primary,lineWidth:active ? 1.5 : 0))
                             .frame(width:compact ? 21:24,height:27).contentShape(Rectangle())
-                    }.buttonStyle(.plain).help(ink.rawValue).accessibilityLabel(ink.rawValue)
+                    }.buttonStyle(.plain).help(model.recentStyleID == nil ? ink.rawValue : ink.rawValue + " · 应用到刚画的标注和下一笔").accessibilityLabel(ink.rawValue)
                         .accessibilityAddTraits(active ? .isSelected : [])
                 }
             }.disabled(!model.styleTool.usesColor)

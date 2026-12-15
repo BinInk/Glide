@@ -1,5 +1,5 @@
 #!/bin/bash
-# Render the original film, score and both 24-second editions. Run from any folder on macOS.
+# Render the original film, score and both 40-second editions. Run from any folder on macOS.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 media="$here/../website/media"
@@ -20,8 +20,8 @@ encode() {
     -map 0:v -map 1:a -vf 'scale=out_color_matrix=bt709,format=yuv420p' \
     -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
     -c:v libx264 -profile:v high -level:v 4.1 -threads 4 -crf 18 -preset fast -g 60 \
-    -force_key_frames '0,2,3.25,6.5,10.5,13.75,16,19,21.5' -c:a aac -b:a 192k \
-    -movflags +faststart -metadata title='Glide · 截一张图，约一次骑行。' -metadata artist='BinInk' "$work/$3.mp4"
+    -force_key_frames '0,2.25,5.5,7.75,9.75,12.75,15.25,17.25,19.8,22.5,25.4,28.5,29.75,33,37' -c:a aac -b:a 192k \
+    -movflags +faststart -metadata title='Glide · 刚才复制的，还在。' -metadata artist='BinInk' "$work/$3.mp4"
 }
 encode 0 1920x1080 glide
 encode 1 1080x1920 glide-vertical

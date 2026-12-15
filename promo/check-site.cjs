@@ -39,7 +39,7 @@ async function run() {
     const published = process.argv.includes('--public');
     if(!published) await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
     const url = published ? 'https://binink.github.io/Glide/' : 'http://127.0.0.1:' + server.address().port + '/Glide/';
-    const hasLocal = fs.existsSync(path.join(site,'../build/Glide-0.12.0.png'));
+    const hasLocal = fs.existsSync(path.join(site,'../build/Glide-0.12.1.png'));
     const local = pathToFileURL(path.join(site,'index.html')).href+(hasLocal?'?local=1':'');
     for (const [width,height,dark,file] of [[1440,930,false,false],[390,844,false,false],
       [1024,768,true,false],[768,960,true,false],[320,690,true,false],[1280,800,false,true]]) {
@@ -72,7 +72,7 @@ async function run() {
           await page.screenshot({path:path.join(process.env.GLIDE_PREVIEW_DIR,tag+'-'+width+'.png')});
         }
       };
-      const dmgURL='https://github.com/BinInk/Glide/releases/download/v0.12.0/Glide-0.12.0-arm64.dmg';
+      const dmgURL='https://github.com/BinInk/Glide/releases/download/v0.12.1/Glide-0.12.1-arm64.dmg';
       if(!file || !hasLocal) {
         assert.deepEqual(await page.locator('.get-app').evaluateAll(links=>links.map(a=>a.href)),[dmgURL,dmgURL]);
         assert.equal(await page.locator('.versions a').first().getAttribute('href'),dmgURL+'.sha256');
@@ -111,7 +111,19 @@ async function run() {
       assert.notEqual(await page.innerText('#pixels'),px);
       pad=await page.locator('#pad').boundingBox();
       const draw=()=>gesture(pad.x+33,pad.y+21,pad.x+pad.width*.62,pad.y+pad.height*.65);
+      assert.equal(await page.getAttribute('[data-mode=box]','aria-pressed'),'true');
       await draw();
+      const pixels=()=>page.locator('#pad').evaluate(c=>c.toDataURL());
+      const drawn=await pixels();
+      await page.click('#color');
+      const recolored=await pixels();
+      assert.notEqual(recolored,drawn);
+      await page.click('#weight');
+      assert.notEqual(await pixels(),recolored);
+      await page.click('#undo');
+      assert.equal(await pixels(),recolored);
+      await page.click('#undo');
+      assert.equal(await pixels(),drawn);
       assert.equal(await page.isEnabled('#undo'),true);
       await page.click('#undo');
       assert.equal(await page.isEnabled('#undo'),false);
@@ -168,20 +180,20 @@ async function run() {
       const repo = 'https://github.com/BinInk/Glide';
       assert.equal(await page.getAttribute('a.repo','href'),repo);
       assert.ok((await page.textContent('#cmd')).includes(repo + '.git'));
-      assert.equal(await page.getAttribute('.play time','datetime'),'PT24S');
+      assert.equal(await page.getAttribute('.play time','datetime'),'PT40S');
       assert.equal(await page.locator('a[href^="https://github.com/"]').evaluateAll(
         (links,repo)=>links.every(a=>a.href===repo || a.href.startsWith(repo+'/')),repo),true);
       assert.deepEqual(await page.locator('[data-play]').evaluateAll(
-        links=>links.map(a=>Number(a.dataset.play))),[0,2,6.5,10.5,16,19]);
+        links=>links.map(a=>Number(a.dataset.play))),[0,0,0,0,7.75,15.25,22.5,28.5,33,28.5,33,0,7.75,12.75]);
       assert.equal(await page.locator('.scenes [data-play]').evaluateAll(
         links=>links.every(a=>a.hash==='#t='+a.dataset.play)),true);
       assert.equal(await page.evaluate(()=>document.querySelector('video').videoWidth),width<=610?1080:1920);
-      assert.equal(await page.evaluate(()=>Math.round(document.querySelector('video').duration)),24);
+      assert.equal(await page.evaluate(()=>Math.round(document.querySelector('video').duration)),40);
       {
         await page.evaluate(()=>{document.querySelector('video').textTracks[0].mode='showing';});
-        await page.waitForFunction(()=>document.querySelector('video').textTracks[0].cues?.length===9);
+        await page.waitForFunction(()=>document.querySelector('video').textTracks[0].cues?.length===15);
       }
-      for(const pos of [0,2,6.5,10.5,16,19]) {
+      for(const pos of [0,7.75,15.25,22.5,28.5,33]) {
         await page.click('[data-cue="'+pos+'"]');
         await checkPlay(pos);
         await page.waitForFunction(t=>{
@@ -193,8 +205,8 @@ async function run() {
         await page.waitForTimeout(750);
         await page.screenshot({path:path.join(process.env.GLIDE_PREVIEW_DIR,'film-'+width+'.png')});
       }
-      await page.evaluate(()=>{document.querySelector('video').currentTime=22.5;});
-      await checkPlay(22.5);
+      await page.evaluate(()=>{document.querySelector('video').currentTime=38.25;});
+      await checkPlay(38.25);
       await page.waitForFunction(()=>document.querySelector('video').textTracks[0]
         .activeCues?.[0]?.text.includes('github.com/BinInk/Glide'));
       await page.keyboard.press('Escape');
@@ -208,16 +220,21 @@ async function run() {
         assert.equal(await page.getAttribute('#zoom','href'),src);
         assert.equal(await page.locator('.scenes [open]').count(),1);
       }
+      for(const [name,start] of [['会议',15.25],['新建文件',22.5]]){
+        await page.click('.cue-list a[data-play="'+start+'"]');
+        await checkPlay(start);
+        await page.click('.close');
+      }
       await page.click('.scenes [data-picture=ink] a');
-      await checkPlay(2);
+      await checkPlay(28.5);
       await page.click('.close');
       if(!file)assert.equal(await page.isVisible('#download'),false);
       if(file && hasLocal) {
         assert.equal(await page.isVisible('#download'),true);
         const [dmg] = await Promise.all([page.waitForEvent('download'),page.click('#download')]);
-        assert.equal(dmg.suggestedFilename(),'Glide-0.12.0.dmg');
+        assert.equal(dmg.suggestedFilename(),'Glide-0.12.1.dmg');
         const bytes=fs.readFileSync(await dmg.path());
-        assert.ok(bytes.equals(fs.readFileSync(path.join(site,'../build/Glide-0.12.0.dmg'))));
+        assert.ok(bytes.equals(fs.readFileSync(path.join(site,'../build/Glide-0.12.1.dmg'))));
         const [checksum]=await Promise.all([page.waitForEvent('popup'),page.click('#digest')]);
         await checksum.waitForLoadState('domcontentloaded');
         assert.equal((await checksum.innerText('body')).trim().split(/\s+/)[0],

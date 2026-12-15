@@ -6,12 +6,14 @@ Glide 用 AppKit 管理应用生命周期、菜单、浮窗和事件，使用 Sw
 | --- | --- | --- |
 | 启动、窗口、快捷键 | `main.swift`、`AppDelegate.swift`、`Shortcuts.swift`、`Panel.swift`、`Workbench.swift` | 关闭与退出、重开、按键冲突、权限变化 |
 | 工作台与随手记 | `GlideHome.swift`、`TodayBoard.swift`、`TodayBook.swift`、`JotPanel.swift`、`TaskPanel.swift` | 日期、未完成项、文件身份和焦点 |
-| 截屏与标注 | `CaptureTarget.swift`、`FrozenCapture.swift`、`QuickCapture.swift`、`Annotation.swift`、`AnnotationExport.swift` | 屏幕坐标、像素比例、中文输入、遮挡与导出 |
+| 截屏与标注 | `CaptureScope.swift`、`CaptureTarget.swift`、`FrozenCapture.swift`、`QuickCapture.swift`、`Annotation.swift`、`AnnotationExport.swift` | 屏幕坐标、像素比例、中文输入、遮挡与导出 |
 | 长截图与录屏 | `LiveScroll.swift`、`ScrollingCapture.swift`、`ScrollPreview.swift`、`RecordingScope.swift`、`MediaTools.swift` | 拼接重叠、滚动恢复、取消、音视频权限 |
 | 剪贴板和划词 | `ClipboardHistory.swift`、`ClipboardPicker.swift`、`ClipPreview.swift`、`SelectionBar.swift` | 保密排除、持久化、原应用焦点、格式 |
 | 搜索及本地工具 | `CommandSearch.swift`、`LibrarySearch.swift`、`QuickCalculation.swift`、`LocalOCR.swift` | 输入法组合、数值精度、无网络时的交互 |
 | 文档、文件与会议 | `MarkdownReader.swift`、`PDFTools.swift`、`FileShelf.swift`、`MeetingCenter.swift` | 离线渲染、文件替换、音频数据及取消 |
 | AI 渠道与写作 | `AIChannels.swift`、`AIWorkspace.swift`、`AIWritingDesk.swift`、`AIUsageHistory.swift` | 模型协议、密钥边界、费用提示、请求取消 |
+
+RegionPicker 从准备截图到结束选区临时监听 Esc，窗口与画布也可响应取消。取消使本次准备标识失效，异步图像回调不能重新打开选区。AnnotationStyle 只在当前工具与最近绘制的对象匹配时应用样式，切换工具或单击空白处即可解除关联。
 
 ## 构建与兼容
 

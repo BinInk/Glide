@@ -14,7 +14,7 @@ enum AnnotationTool: String, CaseIterable, Codable {
         case .number: return "点按放置下一个步骤编号"
         case .highlight: return "拖动添加半透明色块"
         case .arrow: return "从起点拖向箭头所指的位置"
-        case .box: return "拖动框选需要强调的区域"
+        case .box: return "拖动画框，松手后可改颜色和线宽"
         case .pen: return "按住鼠标，直接在图上画线"
         case .mosaic: return "拖动框选马赛克区域"
         case .cover: return "拖动框选要用实色覆盖的区域"
@@ -225,7 +225,9 @@ final class AnnotationModel: ObservableObject {
     var selectionUnit: CGFloat = 1
     @Published var weights: [String:MarkWeight] = [:]
     @Published var selected: UUID?
-    @Published var tool: AnnotationTool { didSet { preferences?.set(tool.rawValue, forKey: "annotationTool") } }
+    // A freshly drawn shape is editable without entering the move/select tool.
+    @Published var recentStyleID: UUID?
+    @Published var tool: AnnotationTool { didSet { recentStyleID = nil; preferences?.set(tool.rawValue, forKey: "annotationTool") } }
     @Published var color: MarkColor { didSet { preferences?.set(color.rawValue, forKey: "annotationColor") } }
     @Published var message = ""
     @Published var focusRequest: UUID?
@@ -284,7 +286,7 @@ final class AnnotationModel: ObservableObject {
         if let data = preferences?.data(forKey: Self.folderKey) {
             dualFolder = try? PropertyListDecoder().decode(CaptureSaveFolder.self,from:data)
         }
-        tool = preferences?.string(forKey: "annotationTool").flatMap(AnnotationTool.init(rawValue:)) ?? .arrow
+        tool = preferences?.string(forKey: "annotationTool").flatMap(AnnotationTool.init(rawValue:)) ?? .box
         color = preferences?.string(forKey: "annotationColor").flatMap(MarkColor.init(rawValue:)) ?? .ink
         for key in Set(AnnotationTool.allCases.compactMap(\.weightKey)) {
             if let i = preferences?.object(forKey:key) as? Int { weights[key] = MarkWeight(rawValue:i) }
@@ -321,6 +323,7 @@ final class AnnotationModel: ObservableObject {
         if isExporting { quietlyCancelled = true; pendingExport?.cancel() }
         self.image = decoded
         original = data
+        recentStyleID = nil
         selected = nil
         scene = Scene()
         undoStack = []
@@ -430,6 +433,9 @@ final class AnnotationModel: ObservableObject {
         guard next != scene else { return }
         undoStack.append(scene)
         if undoStack.count > 100 { undoStack.removeFirst() }
+        if next.crop != scene.crop || next.quarterTurns != scene.quarterTurns || next.marks.last?.id != recentStyleID {
+            recentStyleID = nil
+        }
         scene = next
         redoStack = []
     }
@@ -438,6 +444,13 @@ final class AnnotationModel: ObservableObject {
         var next = scene
         next.marks.append(mark)
         apply(next)
+    }
+
+    func finishDrawing(_ mark: ImageMark) {
+        add(mark)
+        if mark.tool == tool && (tool.usesColor || tool.weightKey != nil) {
+            recentStyleID = mark.id
+        }
     }
 
     func replace(_ mark: ImageMark) {
@@ -479,6 +492,7 @@ final class AnnotationModel: ObservableObject {
 
     private func restoreHistory(_ target: Scene) {
         let before = marks.filter { $0.tool == .cover || $0.tool == .mosaic }
+        if target.marks.last?.id != recentStyleID { recentStyleID = nil }
         scene = target
         selected = nil
         let after = marks.filter { $0.tool == .cover || $0.tool == .mosaic }
@@ -813,6 +827,7 @@ final class MarkCanvas: NSView, NSTextFieldDelegate {
         window?.makeFirstResponder(self)
         let location = convert(event.locationInWindow, from: nil)
         guard model.image != nil, imageRect.contains(location) else { return }
+        model.recentStyleID = nil
         let initial = point(location)
         dragStart = initial
         draftStarted = false
@@ -838,10 +853,11 @@ final class MarkCanvas: NSView, NSTextFieldDelegate {
             guard candidate?.tool == .text, event.clickCount == 2 else { needsDisplay = true; return }
         } else {
             model.selected = nil
+            model.selectionUnit = unit
             draft = ImageMark(tool: model.tool, color: model.color, start: initial, end: initial, width: min(100_000,max(1,model.styleWeight.points(model.tool) * unit)))
             if model.tool == .number {
                 draft?.text = String((model.marks.filter { $0.tool == .number }.compactMap { Int($0.text) }.max() ?? 0) + 1)
-                if let draft { model.add(draft) }
+                if let draft { model.finishDrawing(draft) }
                 draft = nil; needsDisplay = true; return
             }
         }
@@ -904,7 +920,7 @@ final class MarkCanvas: NSView, NSTextFieldDelegate {
         if mark.tool == .crop {
             model.crop(to: mark.extent); draft = nil; needsDisplay = true; return
         }
-        if hypot(mark.end.x - mark.start.x, mark.end.y - mark.start.y) >= mark.width * 0.5 || !mark.points.isEmpty { model.add(mark) }
+        if hypot(mark.end.x - mark.start.x, mark.end.y - mark.start.y) >= mark.width * 0.5 || !mark.points.isEmpty { model.finishDrawing(mark) }
         draft = nil
         needsDisplay = true
     }
@@ -920,7 +936,7 @@ final class MarkCanvas: NSView, NSTextFieldDelegate {
         mark.text = (field.currentEditor()?.string ?? field.stringValue).trimmingCharacters(in: .whitespacesAndNewlines)
         discardText()
         if !mark.text.isEmpty {
-            if editOrigin != nil { model.replace(mark) } else { model.add(mark) }
+            if editOrigin != nil { model.replace(mark) } else { model.finishDrawing(mark) }
         }
         editOrigin = nil
         needsDisplay = true

@@ -2,22 +2,22 @@
 
 一个常驻菜单栏的 macOS 工具箱。按快捷键截一张图、找回刚才复制的内容，或者记下一件事。关掉工作台，快捷键仍然可用。
 
-**Glide 0.12.0** · macOS 14+ · Swift / AppKit / SwiftUI · [Apache-2.0](LICENSE)
+**Glide 0.12.1** · macOS 14+ · Swift / AppKit / SwiftUI · [Apache-2.0](LICENSE)
 
-[下载 Mac 测试版 DMG](https://github.com/BinInk/Glide/releases/download/v0.12.0/Glide-0.12.0-arm64.dmg) · [官网与在线体验](https://binink.github.io/Glide/) · [发行说明](https://github.com/BinInk/Glide/releases/tag/v0.12.0) · [源码 ZIP](https://github.com/BinInk/Glide/archive/refs/tags/v0.12.0.zip)
+[下载 Mac 测试版 DMG](https://github.com/BinInk/Glide/releases/download/v0.12.1/Glide-0.12.1-arm64.dmg) · [官网与在线体验](https://binink.github.io/Glide/) · [40 秒演示视频](https://binink.github.io/Glide/#movie) · [发行说明](https://github.com/BinInk/Glide/releases/tag/v0.12.1) · [源码 ZIP](https://github.com/BinInk/Glide/archive/refs/tags/v0.12.1.zip)
 
 安装包适用于 Apple Silicon 和 macOS 14 或更新版本。打开 DMG，把 Glide 拖到「应用程序」。公开测试包使用 ad hoc 临时签名，未经 Apple 公证，系统可能会拦截首次启动。更新时可能需要重新授权。若本机已使用固定开发签名，请继续按原签名方式构建更新。参阅 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。
 
 <details>
-<summary>核对 0.12.0 安装包</summary>
+<summary>核对 0.12.1 安装包</summary>
 
-[下载校验文件](https://github.com/BinInk/Glide/releases/download/v0.12.0/Glide-0.12.0-arm64.dmg.sha256)，保存在 DMG 同一目录，在该目录运行以下命令。
+[下载校验文件](https://github.com/BinInk/Glide/releases/download/v0.12.1/Glide-0.12.1-arm64.dmg.sha256)，保存在 DMG 同一目录，在该目录运行以下命令。
 
 ```sh
-shasum -a 256 -c Glide-0.12.0-arm64.dmg.sha256
+shasum -a 256 -c Glide-0.12.1-arm64.dmg.sha256
 ```
 
-SHA-256 为 `252f326f5ac0e970d6d7395a5e08f028d22d0a63864f3012d50bbc2e92da0056`。
+SHA-256 为 `01e47a16a18b2bdfc13ad001b2ae7ce1138a91c04f286ef3bbd037f6e64d9f6b`。
 
 </details>
 
@@ -27,6 +27,8 @@ SHA-256 为 `252f326f5ac0e970d6d7395a5e08f028d22d0a63864f3012d50bbc2e92da0056`�
 </picture>
 
 ## 从快捷键开始
+
+截图还没选好范围时，按 Esc 就能退出。选完范围默认画矩形，松开鼠标直接调整刚画的框的颜色和粗细。先点画布空白处再调，只影响下一笔。
 
 按住 Shift 和 Command，只要记住 X、V、L。新装时仅注册这三组全局快捷键。
 

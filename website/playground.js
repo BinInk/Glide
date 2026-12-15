@@ -5,13 +5,13 @@
   const clamp = (n,a,b)=>Math.min(b,Math.max(a,n));
   const tip = $('#tip');
   const tips = {
-    shot:'试着在图上画一支箭头，拖动四角调整截图范围。',
+    shot:'直接画框，再点颜色或线宽修改它。拖动四角调整截图范围。',
     scroll:'在路线里向下滚。右侧保留已拼出的部分。',
     clip:'搜「帆船」或「码头」。这里只使用示例记录。',
     jot:'写下一件事，回车保存。练习内容仅留在本页。'
   };
   const lake=$('#lake'),stage=$('.panorama'),crop=$('.crop'),pad=$('#pad'),text=$('#labeltext');
-  let page='shot',tool='arrow',color='#20201f',pen=3,marks=[],future=[],box,drag,entry,base;
+  let page='shot',tool='box',color='#20201f',pen=3,marks=[],past=[],recent=null,future=[],box,drag,entry,base;
   const hint=msg=>{tip.textContent=msg || tips[page]};
   const night = matchMedia('(prefers-color-scheme:dark)');
   // Files opened with file:// have separate security origins, including sibling images.
@@ -45,7 +45,9 @@
     ctx.save();
     ctx.scale(r,r);ctx.lineCap='round';ctx.lineJoin='round';
     ctx.strokeStyle=ctx.fillStyle=m.color;ctx.lineWidth=m.pen;
-    if (m.tool==='pen'){
+    if(m.tool==='box'){
+      ctx.strokeRect(...a,b[0]-a[0],b[1]-a[1]);
+    }else if (m.tool==='pen'){
       ctx.beginPath();ctx.moveTo(...a);m.path.forEach(p=>ctx.lineTo(...p));ctx.stroke();
       if(m.path.length===1){ctx.beginPath();ctx.arc(...a,m.pen/2,0,2*Math.PI);ctx.fill()}
     }else if(m.tool==='arrow'){
@@ -73,13 +75,39 @@
     for(const m of marks) paint(ctx,m,r);
     if(drag?.mark)paint(ctx,drag.mark,r);
     $('#pixels').textContent=width+' × '+height;
-    $('#undo').disabled=!marks.length;$('#redo').disabled=!future.length;
+    $('#undo').disabled=!past.length;$('#redo').disabled=!future.length;
   }
-  function push(m){marks.push(m);future=[];draw()}
+  function remember(step){
+    past.push(step);
+    if(past.length>100)past.shift();
+    future=[];draw();
+  }
+  function push(m){
+    marks.push(m);recent=m.tool==='mask'?null:m;
+    remember({m});
+  }
+  // Keep one path per mark even when there are multiple undoable style edits.
+  function storedMarks(){return new Set([...marks,...future.map(step=>step.m)])}
+  function style(key,value){
+    if(!recent || recent!==marks.at(-1) || recent.tool!==tool || recent[key]===value)return;
+    const before=recent[key];recent[key]=value;
+    remember({m:recent,key,before,after:value});
+  }
   function undo(reverse=false){
     commit();
-    const from=reverse?future:marks;
-    if(from.length)(reverse?marks:future).push(from.pop());
+    const step=(reverse?future:past).pop();
+    if(!step)return;
+    (reverse?past:future).push(step);
+    if(step.key){
+      step.m[step.key]=reverse?step.after:step.before;
+    }else if(reverse){
+      marks.push(step.m);
+      recent=step.m.tool===tool && tool!=='mask'?step.m:null;
+    }else{marks.pop();recent=null}
+    if(recent) {
+      $('#color b').style.background=recent.color;
+      $('#weight em').style.height=recent.pen+'px';
+    }
     draw();
   }
   function commit(cancel=false){
@@ -89,9 +117,11 @@
     text.value='';
   }
   function mode(name){
-    commit();tool=name;pad.classList.toggle('move',name==='move');
+    commit();tool=name;recent=null;pad.classList.toggle('move',name==='move');
+    $('#color').disabled=$('#weight').disabled=['move','mask'].includes(name);
+    $('#color b').style.background=color;$('#weight em').style.height=pen+'px';
     all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===name));
-    hint({text:'点击图片输入文字，按回车确认。',pen:'按住拖动，自由画线。',mask:'拖出一个实心矩形，遮住图片的一部分。',move:'按住图片移动范围，也可用方向键微调。'}[name]);
+    hint({arrow:'从起点拖向箭头所指的位置。',text:'点击图片输入文字，按回车确认。',pen:'按住拖动，自由画线。',mask:'拖出一个实心矩形，遮住图片的一部分。',move:'按住图片移动范围，也可用方向键微调。'}[name]);
   }
   function point(e){const b=crop.getBoundingClientRect();return [clamp(e.clientX-b.left,0,b.width),clamp(e.clientY-b.top,0,b.height)]}
   function move(x,y){
@@ -107,15 +137,15 @@
     const end=top ? old.y+old.h:clamp(old.y+old.h+dy,old.y+66,bottom);
     box={x,y,w:right-x,h:end-y};
     // Preserve locations relative to the artwork as the origin changes.
-    if(left||top) for(const m of [...marks,...future])for(const p of m.path){p[0]+=drag.prev.x-x;p[1]+=drag.prev.y-y}
+    if(left||top) for(const m of storedMarks())for(const p of m.path){p[0]+=drag.prev.x-x;p[1]+=drag.prev.y-y}
     drag.prev={x,y};
   }
   crop.addEventListener('pointerdown',e=>{
     if(drag || e.button!==0 || e.target===text)return;
-    commit();
+    commit();recent=null;
     const handle=e.target.closest('.nub')?.classList[1];
     const origin=point(e);
-    const mark={tool,color,pen,path:[origin]};
+    const mark={tool,color:tool==='mask'?'#171715':color,pen,path:[origin]};
     if(tool==='text'&&!handle){
       e.preventDefault();
       entry=mark;text.hidden=false;
@@ -151,20 +181,25 @@
     }
   });
   $('#color').onclick=()=>{
-    color=color==='#20201f'?'#fff':'#20201f';$('#color b').style.background=color;
+    color=(recent?.color??color)==='#20201f'?'#fff':'#20201f';style('color',color);$('#color b').style.background=color;
     hint(color==='#fff'?'纸白，适合标在深色山脊。':'墨黑，适合标在浅色湖面。');
   };
   $('#weight').onclick=()=>{
-    pen=pen===3?6:pen===6?1.5:3;$('#weight em').style.height=pen+'px';hint('线宽 '+pen+' px');
+    const current=recent?.pen??pen;pen=current===3?6:current===6?1.5:3;style('pen',pen);$('#weight em').style.height=pen+'px';hint('线宽 '+pen+' px');
   };
   $('#undo').onclick=()=>undo();$('#redo').onclick=()=>undo(true);
   pad.addEventListener('keydown',e=>{
     if(e.isComposing || e.altKey)return;
+    if(e.key==='Escape' && drag?.mark){
+      const id=drag.id;drag=null;
+      if(crop.hasPointerCapture(id))crop.releasePointerCapture(id);
+      draw();hint('已取消这一笔。');return;
+    }
     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey);return}
     if(e.ctrlKey||e.metaKey)return;
     const v={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
     if(v){e.preventDefault();const d=e.shiftKey?10:1;move(box.x+v[0]*d,box.y+v[1]*d);draw()}
-    const name={a:'arrow',p:'pen',t:'text',v:'move'}[e.key.toLowerCase()];if(name)mode(name);
+    const name={r:'box',a:'arrow',p:'pen',t:'text',v:'move'}[e.key.toLowerCase()];if(name)mode(name);
   });
   async function save(){
     commit();
@@ -183,7 +218,7 @@
   }
   $('#save').onclick=save;
   function initShot(){
-    resetBox();marks=[];future=[];mode('arrow');color='#20201f';pen=3;
+    resetBox();marks=[];past=[];future=[];recent=null;mode('box');color='#20201f';pen=3;
     if(night.matches)color='#fff';
     $('#color b').style.background=color;$('#weight em').style.height='3px';draw();
   }
@@ -320,7 +355,7 @@
     if(base && (w!==base.w||h!==base.h)){
       commit();drag=null;
       const old={...box};resetBox();
-      for(const m of [...marks,...future])for(const p of m.path){p[0]*=box.w/old.w;p[1]*=box.h/old.h}
+      for(const m of storedMarks())for(const p of m.path){p[0]*=box.w/old.w;p[1]*=box.h/old.h}
     }
     draw();
   }
@@ -328,7 +363,7 @@
   new ResizeObserver(fit).observe(stage);
   if(location.protocol==='file:' && new URLSearchParams(location.search).get('local')==='1'){
     // Only a local package build produces the readiness marker beside the DMG.
-    const dmg='../build/Glide-0.12.0';
+    const dmg='../build/Glide-0.12.1';
     const marker=new Image();
     marker.onload=()=>{
       $('#download').href=dmg+'.dmg';$('#digest').href=dmg+'.dmg.sha256';
@@ -337,7 +372,7 @@
       $('#get-label').textContent='获取本机版';
       const first=$('.opening .get-app');
       first.href=dmg+'.dmg';first.download='';
-      $('#platform').textContent='0.12.0 本机开发版 · macOS 14+';
+      $('#platform').textContent='0.12.1 本机开发版 · macOS 14+';
       $('.trust').textContent='本机固定签名 · 仅供本机使用';
     };
     marker.src=dmg+'.png';

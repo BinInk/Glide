@@ -1,8 +1,8 @@
-"""Glide / East Bank. Original 12-bar instrumental and foley, 120 bpm."""
+"""Glide / East Bank. Original 20-bar instrumental and foley, 120 bpm."""
 from array import array
 import math, random, sys, wave
 rate = 48000
-size = 24 * rate
+size = 40 * rate
 track = [array('f', [0]) * size for _ in range(2)]
 rng = random.Random(145)
 tau = math.tau
@@ -42,25 +42,27 @@ melody = [[(.10,74),(.27,81)],[(.25,71),(1,69)],
           [(.5,71),(1.25,69)],[(.79,81),(.97,74)],
           [(0,74),(.5,78),(1.5,81)],[(.25,71),(1,69)],
           [(.25,76),(.75,73),(1.5,69)],[(0,74),(.25,81)]]
+changes=changes[:8]+changes[2:6]+changes[4:8]+changes[8:]
+melody=melody[:8]+[[],[(1,74)],[(.25,71),(1.25,69)],[(.75,78)]]+melody[4:8]+melody[8:]
 for i,chord in enumerate(changes):
     a=2*i
     note(a,chord[0],.166,.81)
     for n in range(3):
         note(a+.062*n,chord[n+1],.055,.79,.25+n*.23)
     for offset,pitch in melody[i]:
-        note(a+offset,pitch,.118 if i in (0,7,11) else .082,.39,rng.uniform(.36,.64),True)
-    if 1<=i<10:
+        note(a+offset,pitch,.118 if i in (0,7,19) else .082,.39,rng.uniform(.36,.64),True)
+    if 1<=i<19 and i not in (8,9,10):
         note(a+1,chord[0]+12,.072,.23)
         noise(a+.5,.093,.50,.09)
         noise(a+1.5,.075,.45,.10)
-for t in [1.78,3.04,5.01,6.25,7.53,8.45,10.28,13.52,15.77,18.78,20.87]:
-    noise(t,.42,.51,.145,True)
-for t in [1.60,1.68,1.75,2.98,3.61,4.4,4.92,5.92,6.66,10.0,10.58,10.65,
-          11.65,11.95,13.31,13.90,14.57,16.09,16.17,16.25,18.14,20.18,20.73]:
-    noise(t,.052,.52,.59)
+for t in [1.98,5.21,7.48,9.5,12.46,14.96,16.99,22.22,28.21,29.45,32.7,36.69]:
+    noise(t,.39,.51,.118,True)
+for t in [2.32,2.39,3.40,3.70,5.06,5.62,6.32,9.86,9.94,10.0,11.89,14.02,
+          17.72,19.18,20.10,23.21,25.29,26.0,26.79,28.60,29.50,29.95,31.13,31.87,32.36,33.11]:
+    noise(t,.052,.52,.55)
     noise(t+.063,.036,.46,.24)
 for t in [.46,.58,.68,.84,.96,1.13,1.27,1.40,1.55,1.65]:
-    noise(16+t,.045,.58,.36)
+    noise(9.75+t,.045,.58,.36)
 mix=array('h')
 for j in range(size):
     env=min(1,j/(rate*.03),(size-j)/(rate*.70))

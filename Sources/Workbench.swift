@@ -724,6 +724,7 @@ final class Workbench: ObservableObject {
             if fromEditor { openAnnotation?() }
             else if wasVisible { show(page) }
             else if message != "已取消截图。" { show(.shots) }
+            else { dismiss() }
             status = message
             if message != "已取消截图。" { notify(message) }
         }
@@ -750,10 +751,13 @@ final class Workbench: ObservableObject {
             }
         }
         if scope == .interactive || scope == .precise {
+            let token = shots.picker.prepare { restore("已取消截图。") }
             // Hide our own UI first if necessary. With another app active, do not
             // activate a selection window until its open menus have been captured.
             DispatchQueue.main.asyncAfter(deadline:.now() + Double(delay) + (wasVisible ? 0.22 : 0)) {
+                guard self.shots.picker.isPreparing(token) else { return }
                 FrozenCapture.capture(detectWindows:scope == .interactive) { result in
+                    guard self.shots.picker.endPreparation(token) else { return }
                     switch result {
                     case .failure(let error): restore(error.localizedDescription)
                     case .success(let frames):
@@ -810,7 +814,7 @@ final class Workbench: ObservableObject {
             if annotation.load(data) {
                 if let region = quickAnnotationRegion, let openQuickAnnotation {
                     quickAnnotationRegion = nil
-                    annotation.tool = .arrow
+                    annotation.chooseTool(.box)
                     openQuickAnnotation(region)
                 } else if let openAnnotation { openAnnotation() }
                 else { show(.shots) }

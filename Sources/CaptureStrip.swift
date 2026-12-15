@@ -47,12 +47,13 @@ struct CaptureModeStrip: View {
 struct CaptureModeHeader: View {
     let mode: QuickCaptureMode
     let choose: (QuickCaptureMode) -> Void
+    var cancel: () -> Void = {}
     var body: some View {
         HStack(spacing:12) {
             CaptureModeStrip(selected:mode,beforeSelection:true,choose:choose)
             Divider().frame(height:15)
             Text(mode.instruction).font(.system(size:11.5)).lineLimit(1)
-            Text("Esc 取消").font(.system(size:11)).foregroundStyle(.secondary)
+            Button("Esc 取消",action:cancel).font(.system(size:11)).foregroundStyle(.secondary).buttonStyle(.plain).help("取消截图（Esc）")
         }.padding(.leading,6).padding(.trailing,14).padding(.vertical,6)
             .background(GlideStyle.surface,in:RoundedRectangle(cornerRadius:10))
             .overlay(RoundedRectangle(cornerRadius:10).strokeBorder(Color.primary.opacity(0.10)))

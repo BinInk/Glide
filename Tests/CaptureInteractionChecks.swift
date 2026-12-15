@@ -20,6 +20,7 @@ func checkCaptureInteractions(_ workbench: Workbench) throws {
     pixels.setFillColor(CGColor(gray: 1, alpha: 1))
     pixels.fill(CGRect(x: 0, y: 0, width: width, height: height))
     let data = NSBitmapImageRep(cgImage: pixels.makeImage()!).representation(using: .png, properties: [:])!
+    try checkFreshMarkAndEscape(data)
     let annotation = AnnotationModel()
     precondition(annotation.load(data))
     // Use a known contrasting colour for the pixel bounds assertion below.
@@ -136,4 +137,81 @@ func checkCaptureInteractions(_ workbench: Workbench) throws {
     picker.present(returnTo: NSRunningApplication.current)
     panel.sendEvent(key(kVK_Escape, in: panel))
     precondition(!panel.isVisible)
+}
+
+// Send events through AppKit, including a panel which never received a mouseDown.
+private func checkFreshMarkAndEscape(_ data:Data) throws {
+    let frame = CGRect(x:-2600,y:-1800,width:384,height:224)
+    let panel = RegionPanel(contentRect:frame,styleMask:.borderless,backing:.buffered,defer:false)
+    panel.isReleasedWhenClosed = false
+    defer { panel.orderOut(nil) }
+    let region = RegionCanvas(frame:CGRect(origin:.zero,size:frame.size))
+    region.quick = true
+    panel.contentView = region
+    var cancels = 0
+    let picker = RegionPicker()
+    let token = picker.prepare { cancels += 1 }
+    NSApp.sendEvent(key(kVK_Escape,in:panel,text:"\u{1b}"))
+    precondition(cancels == 1 && !picker.endPreparation(token),"Escape invalidates the outstanding freeze")
+    panel.cancelPicking = { cancels += 1 }
+    let button = NSButton(title:"模式",target:nil,action:nil)
+    region.addSubview(button)
+    panel.makeFirstResponder(button)
+    panel.sendEvent(key(kVK_Escape,in:panel,text:"\u{1b}"))
+    precondition(cancels == 2 && region.anchor == nil && region.region == nil)
+    panel.cancelOperation(nil)
+    precondition(cancels == 3)
+    let escape = key(kVK_Escape,in:panel,text:"\u{1b}")
+    region.ended = { r, _ in precondition(r == nil); cancels += 1 }
+    region.track(CGPoint(x:80,y:80))
+    region.keyDown(with:escape)
+    precondition(cancels == 4)
+    let model = AnnotationModel()
+    precondition(model.load(data) && model.tool == .box)
+    let canvas = MarkCanvas(frame:region.bounds)
+    canvas.model = model
+    panel.contentView = canvas
+    func mouse(_ type:NSEvent.EventType,_ x:CGFloat,_ y:CGFloat)->NSEvent {
+        NSEvent.mouseEvent(with:type,location:CGPoint(x:x,y:y),modifierFlags:[],timestamp:0,
+            windowNumber:panel.windowNumber,context:nil,eventNumber:1,clickCount:1,pressure:1)!
+    }
+    region.mouseDown(with:mouse(.leftMouseDown,50,60))
+    region.mouseDragged(with:mouse(.leftMouseDragged,100,100))
+    region.cancelOperation(nil)
+    region.mouseUp(with:mouse(.leftMouseUp,120,90))
+    precondition(cancels == 5 && region.anchor == nil && region.region == nil)
+    print("PASS: Esc during preparation, before picking, with controls focused, on hover and during drag")
+    func box(_ x:CGFloat) {
+        canvas.mouseDown(with:mouse(.leftMouseDown,x,50))
+        canvas.mouseDragged(with:mouse(.leftMouseDragged,x+78,120))
+        canvas.mouseUp(with:mouse(.leftMouseUp,x+78,120))
+    }
+    model.chooseColor(.red)
+    box(30)
+    let first = model.marks[0]
+    box(150)
+    let second = model.marks[1]
+    let original = try model.png()
+    model.chooseColor(.blue)
+    model.chooseWeight(.heavy)
+    precondition(model.tool == .box && model.marks.count == 2 && model.marks[0] == first)
+    precondition(model.marks[1].color == .blue && model.marks[1].width == 10 && model.marks[1].id == second.id)
+    let updated = try model.png()
+    precondition(updated != original)
+    model.undo(); model.undo()
+    precondition(model.marks[1] == second)
+    model.redo(); model.redo()
+    box(260)
+    precondition(model.marks.last?.width == 10 && model.marks.last?.color == .blue)
+    let prior = model.marks
+    canvas.mouseDown(with:mouse(.leftMouseDown,120,120))
+    canvas.mouseUp(with:mouse(.leftMouseUp,120,120))
+    model.chooseColor(.white)
+    precondition(model.marks == prior)
+    box(260)
+    model.chooseTool(.pen)
+    model.chooseWeight(.fine)
+    precondition(model.marks.last?.width == 10 && model.marks.last?.color == .white)
+    precondition(model.load(data) && model.recentStyleID == nil)
+    print("PASS: real canvas defaults to rectangle, restyles only last box, inherits next style, undo/redo, blank click and tool switch")
 }
