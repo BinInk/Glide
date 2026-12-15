@@ -129,3 +129,56 @@
     feedback = setTimeout(() => label.textContent = '复制命令', 2800);
   });
 })();
+
+// Hit targets stay still while the keycaps tilt. Never take over browser shortcuts or scroll.
+(() => {
+  const board=document.querySelector('.keyboard'), view=board.querySelector('.keyboard-art');
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)'), mouse=matchMedia('(hover:hover) and (pointer:fine)');
+  let raf, timer, observer;
+  function settle() {
+    cancelAnimationFrame(raf);
+    view.style.removeProperty('--rx');view.style.removeProperty('--ry');
+    delete board.dataset.press;
+  }
+  board.addEventListener('pointermove',e=>{
+    if(reduced.matches||!mouse.matches||e.pointerType!=='mouse')return;
+    cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(()=>{
+      const b=board.getBoundingClientRect();
+      view.style.setProperty('--rx',((.5-(e.clientY-b.top)/b.height)*8)+'deg');
+      view.style.setProperty('--ry',(((e.clientX-b.left)/b.width-.5)*10)+'deg');
+    });
+  },{passive:true});
+  board.addEventListener('pointerleave',settle);
+  board.addEventListener('pointercancel',settle);
+  board.addEventListener('pointerdown',e=>{
+    const hit=e.target.closest('[data-jump]');
+    if(!hit||reduced.matches||e.button!==0)return;
+    board.dataset.press=hit.dataset.jump;
+    clearTimeout(timer);timer=setTimeout(()=>delete board.dataset.press,160);
+  });
+  function motion(){
+    settle();observer?.disconnect();
+    document.querySelectorAll('[data-enter]').forEach(n=>{
+      n.getAnimations().filter(a=>a.id==='glide-enter').forEach(a=>a.cancel());
+    });
+    if(reduced.matches||!window.IntersectionObserver||!Element.prototype.animate)return;
+    observer=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue;
+        const n=entry.target;
+        observer.unobserve(n);
+        n.animate([{opacity:.18,transform:'translateY(25px)'},{opacity:1,transform:'none'}],
+          {id:'glide-enter',duration:530,delay:Number(n.dataset.enter),easing:'cubic-bezier(.2,.78,.23,1)',fill:'backwards'});
+      }
+    },{rootMargin:'0px 0px -4% 0px'});
+    for(const selector of ['.tour figure','.scenes','.shortcuts div','.gethead','.mount','.directions']){
+      document.querySelectorAll(selector).forEach((n,i)=>{
+        n.dataset.enter=String(i*65);
+        observer.observe(n);
+      });
+    }
+  }
+  reduced.addEventListener('change',motion);
+  motion();
+})();

@@ -326,7 +326,7 @@
   }
   notes=[{kind:'todo',value:'核对沿江路线的补给点'}];renderNotes();reset();
   new ResizeObserver(fit).observe(stage);
-  if(location.protocol==='file:'){
+  if(location.protocol==='file:' && new URLSearchParams(location.search).get('local')==='1'){
     // Only a local package build produces the readiness marker beside the DMG.
     const dmg='../build/Glide-0.12.0';
     const marker=new Image();
@@ -335,6 +335,10 @@
       $('#source').hidden=true;$('#local').hidden=false;
       $('#place').textContent='打开 DMG，将 Glide 拖入「应用程序」';
       $('#get-label').textContent='获取本机版';
+      const first=$('.opening .get-app');
+      first.href=dmg+'.dmg';first.download='';
+      $('#platform').textContent='0.12.0 本机开发版 · macOS 14+';
+      $('.trust').textContent='本机固定签名 · 仅供本机使用';
     };
     marker.src=dmg+'.png';
   }
