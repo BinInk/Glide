@@ -363,7 +363,7 @@
   new ResizeObserver(fit).observe(stage);
   if(location.protocol==='file:' && new URLSearchParams(location.search).get('local')==='1'){
     // Only a local package build produces the readiness marker beside the DMG.
-    const dmg='../build/Glide-0.12.1';
+    const dmg='../build/Glide-0.13.0';
     const marker=new Image();
     marker.onload=()=>{
       $('#download').href=dmg+'.dmg';$('#digest').href=dmg+'.dmg.sha256';
@@ -372,7 +372,7 @@
       $('#get-label').textContent='获取本机版';
       const first=$('.opening .get-app');
       first.href=dmg+'.dmg';first.download='';
-      $('#platform').textContent='0.12.1 本机开发版 · macOS 14+';
+      $('#platform').textContent='0.13.0 本机开发版 · macOS 14+';
       $('.trust').textContent='本机固定签名 · 仅供本机使用';
     };
     marker.src=dmg+'.png';
