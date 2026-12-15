@@ -74,7 +74,7 @@ video{width:100%;display:block;height:auto;max-height:77dvh;aspect-ratio:16/9;ob
 .filmhead,.chapters{font-size:14px;padding:0 19px}
 .filmhead{justify-content:space-between;min-height:49px}
 .close{width:40px;height:40px;margin-right:-9px;display:grid;place-items:center;font-size:20px}
-.chapters{justify-content:center;gap:clamp(12px,3vw,42px);overflow-x:auto}
+.chapters{justify-content:center;gap:clamp(10px,2.1vw,36px);overflow-x:auto}
 .chapters button{color:#b5b6ae;min-height:56px;white-space:nowrap;border-bottom:2px solid transparent}
 .chapters button[aria-current=true]{color:white;border-color:white}
 .failure{padding:18px}
