@@ -45,6 +45,8 @@ struct SetupPanel: View {
                     captureChoice
                     pauseControls
                     Divider()
+                    TranslationSettings(model:model,shortcuts:shortcuts)
+                    Divider()
                     Text("剪贴板").font(.headline)
                     clipboardControls
                     Divider()

@@ -31,6 +31,8 @@ cp Bundle/App.plist "$out/Info.plist"
 cp Bundle/Glide.icns "$out/Resources/"
 cp -R Bundle/MarkdownRenderers "$out/Resources/"
 cp -R Bundle/ProviderMarks "$out/Resources/"
+mkdir -p "$out/Resources/GlideTranslate"
+cp Browser/GlideTranslate/{manifest.json,worker.js,reader.js,menu.html,menu.css,menu.js,mark16.png,mark32.png,mark64.png,mark128.png} "$out/Resources/GlideTranslate/"
 cp Bundle/Finder.plist "$ext/Contents/Info.plist"
 plutil -lint "$out/Info.plist" "$ext/Contents/Info.plist"
 if [[ $# -eq 1 ]]; then

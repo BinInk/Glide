@@ -15,6 +15,8 @@ Glide 用 AppKit 管理应用生命周期、菜单、浮窗和事件，使用 Sw
 
 RegionPicker 从准备截图到结束选区临时监听 Esc，窗口与画布也可响应取消。取消使本次准备标识失效，异步图像回调不能重新打开选区。AnnotationStyle 只在当前工具与最近绘制的对象匹配时应用样式，切换工具或单击空白处即可解除关联。
 
+划词翻译由 SelectionBar 和 LocalTranslation 管理。每次切换语言都创建新的请求标识，旧请求结束时无法覆盖当前内容。仅用户确认后才准备语言包。翻译与 AI 写作相互独立。Browser/GlideTranslate 下的 MV3 扩展在 Chrome 隔离环境中调用内置 Translator，worker 只负责站点授权、选项和命令。打包从明确清单复制扩展，不自动安装。
+
 ## 构建与兼容
 
 - `build.sh` 分别编译主应用、`Finder/FinderMenu.swift` 和 `CLI/main.swift`，在临时目录组装并签名，成功后发布到本地构建目录。

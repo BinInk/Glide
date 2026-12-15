@@ -135,11 +135,15 @@ final class Workbench: ObservableObject {
     @Published var shortcutsUnavailable: [String] = []
     var show: (Page) -> Void = { _ in }
     var dismiss: () -> Void = {}
+    @Published var directTranslation: Bool {
+        didSet { preferences.set(directTranslation,forKey:"localTranslationOnSelection") }
+    }
     private let preferences: UserDefaults
     let board: NSPasteboard
     private var lastChange: Int
     private var started = false
     init(board: NSPasteboard = .general, preferences: UserDefaults = .standard, recorder: ScreenRecorder = ScreenRecorder(), clipboardStore: URL? = nil) {
+        self.directTranslation = preferences.bool(forKey:"localTranslationOnSelection")
         self.today = TodayBook(preferences:preferences)
         self.routines = RoutineCenter(preferences:preferences,board:board)
         self.uploads = UploadDock(preferences:preferences)

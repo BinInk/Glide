@@ -2,7 +2,9 @@
 
 一个常驻菜单栏的 macOS 工具箱。按快捷键截一张图、找回刚才复制的内容，或者记下一件事。关掉工作台，快捷键仍然可用。
 
-**Glide 0.12.1** · macOS 14+ · Swift / AppKit / SwiftUI · [Apache-2.0](LICENSE)
+**0.13.0 开发预览** · [划词翻译](docs/usage.md) · [Chrome 双语扩展](Browser/README.md) · 首次按需下载语言包，无需 API Key。
+
+**已发布的 Glide 0.12.1** · macOS 14+ · Swift / AppKit / SwiftUI · [Apache-2.0](LICENSE)
 
 [下载 Mac 测试版 DMG](https://github.com/BinInk/Glide/releases/download/v0.12.1/Glide-0.12.1-arm64.dmg) · [官网与在线体验](https://binink.github.io/Glide/) · [40 秒演示视频](https://binink.github.io/Glide/#movie) · [发行说明](https://github.com/BinInk/Glide/releases/tag/v0.12.1) · [源码 ZIP](https://github.com/BinInk/Glide/archive/refs/tags/v0.12.1.zip)
 

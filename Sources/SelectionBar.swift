@@ -8,7 +8,7 @@ enum SelectionAction: String, CaseIterable {
     case translate = "翻译", explain = "解释", polish = "润色", summary = "摘要", search = "搜索", speak = "朗读", copy = "复制"
     var writing: AIWritingAction? {
         switch self {
-        case .translate: return .translate
+        case .translate: return nil
         case .explain: return .explain
         case .polish: return .polish
         case .summary: return .summarize
@@ -127,7 +127,10 @@ private final class SelectionWindow:NSPanel {
 }
 
 final class SelectionBar:NSObject, NSWindowDelegate, AVSpeechSynthesizerDelegate, ObservableObject {
-    private let bench:Workbench
+    let bench:Workbench
+    @Published var showSystemTranslation = false
+    @Published private(set) var translation: LocalTranslation?
+    private var windowAnchor = CGRect.zero
     private var window:SelectionWindow?
     private var readID = UUID()
     private var speech: AVSpeechSynthesizer?
@@ -181,6 +184,7 @@ final class SelectionBar:NSObject, NSWindowDelegate, AVSpeechSynthesizerDelegate
             let target = CGRect(x:bounds.minX,y:mainScreen.frame.maxY-bounds.maxY,width:bounds.width,height:bounds.height)
             if NSScreen.screens.contains(where: { $0.frame.contains(CGPoint(x:target.midX,y:target.midY)) }) { anchor = target }
         }
+        windowAnchor = anchor
         let center = CGPoint(x:anchor.midX,y:anchor.midY)
         guard let screen = NSScreen.screens.first(where:{ $0.frame.contains(center) }) ?? NSScreen.main else { dismiss(); return }
         let frame = SelectionSnapshot.frame(anchor:anchor,within:screen.visibleFrame,size:CGSize(width:475,height:96))
@@ -199,9 +203,27 @@ final class SelectionBar:NSObject, NSWindowDelegate, AVSpeechSynthesizerDelegate
         panel.contentView = NSHostingView(rootView:SelectionBarView(controller:self).tint(GlideStyle.accent))
         window = panel
         panel.makeKeyAndOrderFront(nil)
+        if bench.directTranslation && snapshot != nil { performAction(.translate) }
+    }
+
+    func showTranslation(_ request:LocalTranslation?) {
+        let resize = translation?.cardHeight != request?.cardHeight
+        translation = request
+        guard resize,let window,let screen = window.screen else { return }
+        let size = CGSize(width:475,height:request.map { $0.cardHeight + 56 } ?? 96)
+        window.setFrame(SelectionSnapshot.frame(anchor:windowAnchor,within:screen.visibleFrame,size:size),display:true)
+    }
+
+    func previewTranslationInAI() {
+        guard let snapshot, translation != nil else { return }
+        guard !bench.channels.working else { bench.notify("请先完成正在进行的 AI 请求。"); return }
+        dismiss()
+        bench.channels.prepareWriting(snapshot.text,action:.translate)
+        bench.show(.channels)
     }
 
     func windowDidResignKey(_ notification:Notification) {
+        if showSystemTranslation || translation?.preparing == true || window?.attachedSheet != nil { return }
         if notification.object as? NSWindow === window { dismiss() }
     }
 
@@ -214,6 +236,8 @@ final class SelectionBar:NSObject, NSWindowDelegate, AVSpeechSynthesizerDelegate
         old?.contentView = nil
         stopReading()
         confirmingSearch = false
+        showSystemTranslation = false
+        translation = nil
         snapshot = nil
         failure = ""
         needsAccess = false
@@ -230,6 +254,7 @@ final class SelectionBar:NSObject, NSWindowDelegate, AVSpeechSynthesizerDelegate
         snapshot = selected
         failure = ""
         needsAccess = false
+        if bench.directTranslation { performAction(.translate) }
     }
     func requestAccess() { dismiss(); bench.openAccessibility() }
     func cancelSearch() { confirmingSearch = false }
@@ -240,7 +265,12 @@ final class SelectionBar:NSObject, NSWindowDelegate, AVSpeechSynthesizerDelegate
     }
 
     func performAction(_ action:SelectionAction) {
-        guard let snapshot, !confirmingSearch else { return }
+        guard let snapshot, !confirmingSearch, translation == nil else { return }
+        if action == .translate {
+            stopReading()
+            translateLocally()
+            return
+        }
         if let writing = action.writing {
             guard !bench.channels.working else { bench.notify("请先完成正在进行的 AI 请求。"); return }
             dismiss()
@@ -311,6 +341,8 @@ struct SelectionBarView: View {
                     Spacer()
                     Button("打开系统设置") { controller.requestAccess() }
                 }.frame(height:42)
+            } else if let request = controller.translation {
+                TranslationCard(bar:controller,request:request).id(request.id)
             } else if controller.confirmingSearch {
                 HStack {
                     Text("将在浏览器中向 DuckDuckGo 发送选文。").font(.callout)
@@ -334,7 +366,7 @@ struct SelectionBarView: View {
                                 }
                                 .contentShape(Rectangle())
                         }.buttonStyle(GlideRowStyle())
-                        .help((action.writing == nil ? action.rawValue : action.rawValue + " · 发送前预览") + "（\(i+1)）")
+                        .help((action == .translate ? "本机翻译" : action.writing == nil ? action.rawValue : action.rawValue + " · 发送前预览") + "（\(i+1)）")
                     }
                 }
             }

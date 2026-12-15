@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>Glide · 网页翻译</title>
+<link rel="stylesheet" href="menu.css"><script src="menu.js" defer></script>
+<body>
+<header><img src="mark64.png" alt="" width="26" height="26"><strong>Glide</strong><span>网页翻译</span><label class="mini">简洁 <input id="simple" type="checkbox"></label></header>
+<main>
+<div class="pair"><select id="from" aria-label="原文语言"></select><button id="swap" title="交换语言" aria-label="交换语言">⇄</button><select id="to" aria-label="译文语言"></select></div>
+<div id="details">
+<div class="line">翻译服务 <span>Chrome 本机翻译</span></div>
+<label class="line">自动翻译本站 <input id="auto" type="checkbox"></label>
+<div id="host"></div>
+</div>
+<div class="seg"><button id="both" aria-pressed="true">双语对照</button><button id="only" aria-pressed="false">仅译文</button></div>
+<button id="action" disabled>翻译此页</button>
+<p id="status" role="status" aria-live="polite">正在检查当前标签页…</p>
+<details><summary>语言包与网站权限</summary>
+<p>译文在 Chrome 本机生成。首次使用需下载语言包，页面文字不会发给 Glide 服务器。仅在开启自动翻译时申请本站权限。</p>
+<button id="pack">检查并下载这组语言</button>
+<section id="sites"></section>
+</details>
+</main></body></html>

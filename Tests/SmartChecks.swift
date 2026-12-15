@@ -47,6 +47,61 @@ func checkSmartTools(in scratch:URL) throws {
     board.clearContents(); board.writeObjects([sensitive])
     bench.pasteToFile(directory:work)
     precondition(bench.content.entry == nil)
+    precondition(!bench.directTranslation && SelectionAction.translate.writing == nil)
+    precondition(LocalTranslation("Copy").from == .en && LocalTranslation("Copy").to == .zh)
+    precondition(LocalTranslation("こんにちは世界").from == .ja)
+    precondition(LocalTranslation("내일 만나요").from == .ko)
+    precondition(LocalTranslation("1234!").step == .choose)
+    precondition(LocalTranslation("明天上午开会").to == .en)
+    let originalPrompt = bench.channels.prompt
+    let revision = board.changeCount
+    let translator = SelectionBar(bench:bench,snapshot:try SelectionSnapshot("On the pier"))
+    translator.performAction(.translate)
+    let a = translator.translation!
+    translator.transition(a.id,to:.needsPack)
+    precondition(translator.translation?.step == .needsPack)
+    translator.translateLocally(from:.en,to:.ja)
+    let b = translator.translation!
+    translator.transition(a.id,to:.result("过期结果"))
+    precondition(translator.translation?.id == b.id && translator.translation?.step == b.step)
+    translator.backOrClose()
+    translator.transition(b.id,to:.result("取消后"))
+    precondition(translator.translation == nil && translator.snapshot == nil && board.changeCount == revision)
+    let ready = SelectionBar(bench:bench,snapshot:try SelectionSnapshot("Morning"))
+    ready.performAction(.translate)
+    ready.transition(ready.translation!.id,to:.result("早上好"))
+    precondition(bench.channels.prompt == originalPrompt && !bench.channels.working && board.changeCount == revision)
+    ready.copyTranslation()
+    precondition(board.string(forType:.string) == "早上好" && ready.translation == nil)
+    bench.directTranslation = true
+    let automatic = SelectionBar(bench:bench)
+    automatic.useCopiedText()
+    precondition(automatic.translation?.to == .en && prefs.bool(forKey:"localTranslationOnSelection"))
+    automatic.dismiss()
+    bench.directTranslation = false
+    let entry = SelectionBar(bench:bench)
+    entry.show(text:"Meet at the east pier at eight on Saturday morning.")
+    let selectionPanel = NSApp.windows.first { $0.title == "划词工具" && $0.isVisible }!
+    func selectionKey(_ code: UInt16,_ name:String) {
+        let event = NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:0,windowNumber:selectionPanel.windowNumber,context:nil,characters:name,charactersIgnoringModifiers:name,isARepeat:false,keyCode:code)!
+        selectionPanel.sendEvent(event)
+    }
+    selectionKey(18,"1")
+    wait("the real system language check should resolve") {
+        guard let task = entry.translation else { return false }
+        return task.step != .checking
+    }
+    precondition(selectionPanel.frame.height>96 && entry.translation?.to == .zh)
+    if entry.translation?.step == .needsPack { print("OBSERVED: system reports English to Chinese pack required, no download requested") }
+    selectionKey(53,"\u{1b}")
+    precondition(entry.translation == nil && !selectionPanel.isVisible)
+    precondition(bench.channels.prompt == originalPrompt && !bench.channels.working)
+    print("PASS: selection panel key 1, Apple availability state, expanded frame and Esc")
+    let hiddenCopy = NSPasteboardItem()
+    hiddenCopy.setString(fake,forType:.string)
+    hiddenCopy.setString("",forType:.init("org.nspasteboard.ConcealedType"))
+    board.clearContents(); board.writeObjects([hiddenCopy])
+    print("PASS: local translation detection, download state, stale results, cancellation, explicit clipboard and no AI preparation")
     let selection = SelectionBar(bench:bench)
     selection.useCopiedText()
     precondition(selection.snapshot == nil && !selection.failure.isEmpty)

@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Glide · 网页翻译",
+  "version": "0.13.0",
+  "description": "本机翻译网页，双语对照或仅译文。按站点开启自动翻译，随时切回原文。",
+  "minimum_chrome_version": "138",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "icons": {"16":"mark16.png","32":"mark32.png","64":"mark64.png","128":"mark128.png"},
+  "action": {"default_title":"Glide 翻译","default_popup":"menu.html"},
+  "background": {"service_worker":"worker.js"},
+  "commands": {
+    "toggle-translation": {
+      "suggested_key": {"default":"Alt+A","mac":"Alt+A"},
+      "description": "翻译当前页或还原原文"
+    }
+  }
+}
