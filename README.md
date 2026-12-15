@@ -6,7 +6,7 @@
 
 **Glide 0.13.0 预览版** · macOS 14+ · Swift / AppKit / SwiftUI · [Apache-2.0](LICENSE)
 
-[下载 Mac 测试版 DMG](https://github.com/BinInk/Glide/releases/download/v0.13.0/Glide-0.13.0-arm64.dmg) · [官网与在线体验](https://binink.github.io/Glide/) · [40 秒演示视频](https://binink.github.io/Glide/#movie) · [发行说明](https://github.com/BinInk/Glide/releases/tag/v0.13.0) · [源码 ZIP](https://github.com/BinInk/Glide/archive/refs/tags/v0.13.0.zip)
+[下载 Mac 测试版 DMG](https://github.com/BinInk/Glide/releases/download/v0.13.0/Glide-0.13.0-arm64.dmg) · [官网与在线体验](https://binink.github.io/Glide/) · [48 秒短片《周六，东岸见》](https://binink.github.io/Glide/#movie) · [发行说明](https://github.com/BinInk/Glide/releases/tag/v0.13.0) · [源码 ZIP](https://github.com/BinInk/Glide/archive/refs/tags/v0.13.0.zip)
 
 安装包适用于 Apple Silicon 和 macOS 14 或更新版本。打开 DMG，把 Glide 拖到「应用程序」。公开测试包使用 ad hoc 临时签名，未经 Apple 公证，系统可能会拦截首次启动。更新时可能需要重新授权。若本机已使用固定开发签名，请继续按原签名方式构建更新。参阅 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。
 
@@ -30,7 +30,7 @@ SHA-256 为 `6e4925d4c4bd57d680e731ae76897e7dce46714d36a7dcdfb5e86057e2acf993`�
 
 ## 划词和网页翻译
 
-在「使用偏好 → 更多快捷键」启用 ⇧⌘D，选中文字后呼出工具栏，按 1 翻译。也可以开启「打开划词工具时直接翻译」。macOS 15 起内嵌显示，14.4 至 14.x 使用系统翻译弹窗。
+**Mac 划词随 Glide 提供，无需浏览器插件。** 在「使用偏好 → 更多快捷键」启用 ⇧⌘D，选中文字后呼出工具栏，按 1 翻译。也可以开启「打开划词工具时直接翻译」。macOS 15 起内嵌显示，14.4 至 14.x 使用系统翻译弹窗。
 
 桌面 Chrome 138+ 可以单独使用扩展，按 ⌥A 在原文和译文之间切换。Mac 与 Chrome 各自按需下载语言包，无需填写密钥。详见[使用指南](docs/usage.md)。
 

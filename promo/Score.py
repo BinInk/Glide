@@ -1,76 +1,90 @@
-"""Glide / East Bank. Original 20-bar instrumental and foley, 120 bpm."""
-from array import array
-import math, random, sys, wave
-rate = 48000
-size = 40 * rate
-track = [array('f', [0]) * size for _ in range(2)]
-rng = random.Random(145)
-tau = math.tau
-def note(t,midi,vel,decay,pan=0.5,bell=False):
-    first = int(t*rate)
-    hz = 440 * 2**((midi-69)/12)
-    gains = [math.sqrt(1-pan)*vel,math.sqrt(pan)*vel]
-    for j in range(min(size-first,int(rate*decay*5))):
-        age=j/rate
-        p = age * tau * hz
-        env = min(1,age/(.009 if bell else .042)) * math.exp(-age/decay)
-        wavelet = math.sin(p + .16*math.sin(2.001*p)*math.exp(-age*5))
-        wavelet += .19*math.sin(p*2.003) + .12*math.sin(p*1.002)
-        if bell: wavelet += .18*math.sin(p*3.996)*math.exp(-age*8)
-        s = wavelet * env
-        track[0][first+j]+=s*gains[0]
-        track[1][first+j]+=s*gains[1]
-def noise(t,duration,pan,volume,whoosh=False):
-    first=int(t*rate)
-    last=0
-    for j in range(int(duration*rate)):
-        rel=j/(rate*duration)
-        last = last*.90 + .10*rng.uniform(-1,1)
-        if whoosh:
-            y=last*math.sin(math.pi*rel)**3
-        else:
-            y=(last*2 + .16*math.sin(j*.146 + math.sin(j*.032)))*math.exp(-rel*7)
-        track[0][first+j]+=y*(1-pan)*volume
-        track[1][first+j]+=y*pan*volume
-# The two-note incoming message resolves when the completed ride is sent back.
-changes = [(38,57,61,66), (45,56,59,64), (47,54,57,62), (43,54,59,62),
-           (38,57,61,66), (42,57,61,64), (43,55,59,62), (45,55,59,64),
-           (47,54,57,62), (43,54,59,62), (45,55,59,64), (38,57,61,66)]
-melody = [[(.10,74),(.27,81)],[(.25,71),(1,69)],
-          [(0,74),(.75,76),(1.25,78)],[(.5,71),(1.5,69)],
-          [(0,78),(.5,81),(1.25,76)],[(.5,73),(1.25,69)],
-          [(.5,71),(1.25,69)],[(.79,81),(.97,74)],
-          [(0,74),(.5,78),(1.5,81)],[(.25,71),(1,69)],
-          [(.25,76),(.75,73),(1.5,69)],[(0,74),(.25,81)]]
-changes=changes[:8]+changes[2:6]+changes[4:8]+changes[8:]
-melody=melody[:8]+[[],[(1,74)],[(.25,71),(1.25,69)],[(.75,78)]]+melody[4:8]+melody[8:]
-for i,chord in enumerate(changes):
-    a=2*i
-    note(a,chord[0],.166,.81)
-    for n in range(3):
-        note(a+.062*n,chord[n+1],.055,.79,.25+n*.23)
-    for offset,pitch in melody[i]:
-        note(a+offset,pitch,.118 if i in (0,7,19) else .082,.39,rng.uniform(.36,.64),True)
-    if 1<=i<19 and i not in (8,9,10):
-        note(a+1,chord[0]+12,.072,.23)
-        noise(a+.5,.093,.50,.09)
-        noise(a+1.5,.075,.45,.10)
-for t in [1.98,5.21,7.48,9.5,12.46,14.96,16.99,22.22,28.21,29.45,32.7,36.69]:
-    noise(t,.39,.51,.118,True)
-for t in [2.32,2.39,3.40,3.70,5.06,5.62,6.32,9.86,9.94,10.0,11.89,14.02,
-          17.72,19.18,20.10,23.21,25.29,26.0,26.79,28.60,29.50,29.95,31.13,31.87,32.36,33.11]:
-    noise(t,.052,.52,.55)
-    noise(t+.063,.036,.46,.24)
-for t in [.46,.58,.68,.84,.96,1.13,1.27,1.40,1.55,1.65]:
-    noise(9.75+t,.045,.58,.36)
-mix=array('h')
-for j in range(size):
-    env=min(1,j/(rate*.03),(size-j)/(rate*.70))
-    for c in [0,1]:
-        m=track[c][j]
-        for k,wt in [(13320,.15),(21480,.09),(27000,.05)]:
-            if j>k:m+=wt*track[1-c][j-k]
-        mix.append(int(32764*env*math.tanh(m*1.46)))
+"""Saturday at Eight. Original piano and cello score in D, ca. 80 bpm.
+Uses only the short instrumental recordings bundled in audio/ (see its README).
+"""
+from pathlib import Path
+import os, subprocess, sys, wave
+import numpy as np
+
+R, BPM, N = 48000, 80, 48*48000
+track = np.zeros((N,2))
+rng = np.random.default_rng(1841)
+piano, strings = {}, {}
+for f in sorted(Path(__file__).with_name('audio').glob('*.flac')):
+    sample = subprocess.check_output([os.getenv('FFMPEG','ffmpeg'),'-v','error','-i',str(f),
+                                      '-ar',str(R),'-ac','2','-f','f32le','pipe:1'])
+    x = np.frombuffer(sample,'<f4').reshape(-1,2).astype(float)
+    key = f.stem.split('_')[1]
+    is_piano = f.name.startswith('UR1')
+    pitch = 12*(int(key[1])+(1 if is_piano else 2)) + dict(C=0,D=2,G=7,A=9)[key[0]]
+    # Match the body of each instrument rather than the mechanical attack.
+    x /= np.sqrt((x[R//9:R if is_piano else 3*R]**2).mean())
+    (piano if is_piano else strings)[pitch] = x
+
+def play(sec,note,gain,hold=2.55,bow=False):
+    bank = strings if bow else piano
+    root = min(bank,key=lambda k:abs(k-note))
+    ratio = 2**((note-root)/12)
+    sample = bank[root]
+    start = int(R * sec)
+    tail = 1.36 if bow else 0.79
+    count = min(N-start, int((len(sample)-1)/ratio), int(R*(hold+tail)))
+    t = np.arange(count)/R
+    p = np.arange(count)*ratio
+    signal = np.column_stack([np.interp(p,np.arange(len(sample)),ch) for ch in sample.T])
+    attack = (1.02 if bow else 0.009)
+    env = np.sin(np.clip(t/attack,0,1)*np.pi/2)**2
+    env *= np.sin(np.clip((count/R-t)/tail,0,1)*np.pi/2)**2
+    if bow: env *= 0.84-0.16*np.cos(t*1.7)
+    else: env *= np.exp(-t*.32)
+    track[start:start+count] += gain * signal * env[:,None]
+
+# Left hand opens to a tenth. A short suspension, then a quieter answer.
+# The right hand enters just behind each bass note. Commas in the melody
+# are rests, leaving space for the final state of the on-screen operation.
+bars = [
+ ((38,45,54),[(.08,69),(.76,76),(1.52,74)]),
+ ((42,49,57),[(.53,69),(1.27,66),(2.28,64)]),
+ ((43,50,59),[(.04,66),(1.03,69),(1.50,71)]),
+ ((45,52,59),[(.84,69),(2.17,64)]),
+ ((47,54,62),[(.10,66),(.70,69),(1.48,76),(2.49,74)]),
+ ((42,49,57),[(.73,73),(1.48,69),(2.24,66)]),
+ ((43,50,57),[(.08,71),(1.14,69),(1.54,66),(2.29,62)]),
+ ((45,52,61),[(1.46,64)]),
+ ((40,47,54),[(.18,67),(.82,71),(1.68,76)]),
+ ((43,50,59),[(.10,78),(.91,76),(1.48,74),(2.18,71)]),
+ ((38,45,54),[(.21,69),(.83,74),(1.52,81),(2.20,78)]),
+ ((45,52,61),[(.20,76),(1.44,73),(2.26,69)]),
+ ((47,54,62),[(.18,71),(.76,74),(1.18,76),(1.59,78),(2.30,74)]),
+ ((43,50,59),[(.08,76),(.91,71),(1.60,69),(2.41,66)]),
+ ((45,52,59),[(.07,69),(.69,76),(1.48,73),(2.40,69)]),
+ ((38,45,54),[(.16,62),(.27,69),(.43,74)])]
+for i,(chord,melody) in enumerate(bars):
+    t = .12 + 3*i
+    dynamic = [1,.81,.91,.74,.87,.84,.77,.64,.79,.91,.96,.88,1.0,.93,.74,.75][i]
+    for note,at,gain in zip(chord,[0,.38,.79] if i in (2,4,5,8,9,10,12,13) else [0,.047,.11],[.59,.31,.28]):
+        play(t+at+rng.uniform(-.015,.012),note,gain*dynamic,2.39)
+    for j,(at,note) in enumerate(melody):
+        duration = 2.7 if i==15 else (1.4 if j==len(melody)-1 else 1.12)
+        play(t+at+rng.uniform(-.025,.021),note,dynamic*(.56+.13*(j==0)+.08*(note>=73))*rng.uniform(.91,1.05),duration)
+for k,n in enumerate([None,54,55,52,50,49,47,None,52,55,54,52,50,55,57,50]):
+    if n: play(2.95*k+.22,n,.26 if k>=8 else .19,2.94,True)
+
+# Short stereo room with diffuse early reflections. Trim hammer brightness
+# a little. No notification, typing or cut sounds are mixed in.
+def room(x):
+    length=1<<22
+    hz=np.fft.rfftfreq(length,1/R)
+    z=np.arange(3*R)/R
+    ir=rng.standard_normal(len(z))*np.exp(-z*2.6)*np.minimum(1,np.maximum(0,z-.024)*32)
+    ir*=.52/np.linalg.norm(ir)
+    for delay,g in [(.021,.09),(.038,.07),(.054,.08),(.078,.06)]:ir[int(R*delay)]+=g
+    eq=(1-np.exp(-(hz/57)**4))/np.sqrt(1+(hz/3850)**3)
+    wet=np.fft.rfft(ir,length)/np.sqrt(1+(hz/2050)**4)
+    return np.fft.irfft(np.fft.rfft(x,length)*(1+wet)*eq,length)[:len(x)]
+track = np.column_stack([room(channel) for channel in track.T])
+track *= np.sin(np.clip(np.arange(N)[::-1]/R/2.24,0,1)*np.pi/2)[:,None]**2
+track = np.tanh(track*.128 / np.sqrt(np.mean(track**2)))
+track *= .79/max(.75,np.max(abs(track)))
 with wave.open(sys.argv[1],"wb") as out:
-    out.setparams((2,2,rate,0,"NONE",""))
-    out.writeframes(mix.tobytes())
+    out.setparams((2,2,R,0,"NONE",""))
+    out.writeframes((track*32766).astype('<i2').tobytes())

@@ -90,7 +90,9 @@ async function run() {
         await page.screenshot({fullPage:true,path:path.join(process.env.GLIDE_PREVIEW_DIR,'site-long.png')});
       }
       const extURL='https://github.com/BinInk/Glide/releases/download/v0.13.0/GlideTranslate-0.13.0.zip';
-      assert.deepEqual(await page.locator('.extension-link').evaluateAll(nodes=>nodes.map(n=>n.href)),[extURL,extURL]);
+      assert.deepEqual(await page.locator('.extension-link').evaluateAll(nodes=>nodes.map(n=>n.href)),[extURL]);
+      assert.equal(await page.getAttribute('.native-first','href'),'#get');
+      assert.ok((await page.innerText('.reading-copy')).includes('不用装插件'));
       assert.equal(await page.getAttribute('#extension-sha','href'),extURL+'.sha256');
       await page.click('.try-link');
       await page.waitForFunction(()=>Math.abs(document.getElementById('translate').getBoundingClientRect().top-10)<2);
@@ -217,20 +219,20 @@ async function run() {
       const repo = 'https://github.com/BinInk/Glide';
       assert.equal(await page.getAttribute('a.repo','href'),repo);
       assert.ok((await page.textContent('#cmd')).includes(repo + '.git'));
-      assert.equal(await page.getAttribute('.play time','datetime'),'PT40S');
+      assert.equal(await page.getAttribute('.play time','datetime'),'PT48S');
       assert.equal(await page.locator('a[href^="https://github.com/"]').evaluateAll(
         (links,repo)=>links.every(a=>a.href===repo || a.href.startsWith(repo+'/')),repo),true);
       assert.deepEqual(await page.locator('[data-play]').evaluateAll(
-        links=>links.map(a=>Number(a.dataset.play))),[0,0,0,0,7.75,15.25,22.5,28.5,33,28.5,33,0,7.75,12.75]);
+        links=>links.map(a=>Number(a.dataset.play))),[0,0,0,0,6.75,13.5,19.5,26.25,33,39,33,39,6.75,13.5]);
       assert.equal(await page.locator('.scenes [data-play]').evaluateAll(
         links=>links.every(a=>a.hash==='#t='+a.dataset.play)),true);
       assert.equal(await page.evaluate(()=>document.querySelector('video').videoWidth),width<=610?1080:1920);
-      assert.equal(await page.evaluate(()=>Math.round(document.querySelector('video').duration)),40);
+      assert.equal(await page.evaluate(()=>Math.round(document.querySelector('video').duration)),48);
       {
         await page.evaluate(()=>{document.querySelector('video').textTracks[0].mode='showing';});
         await page.waitForFunction(()=>document.querySelector('video').textTracks[0].cues?.length===15);
       }
-      for(const pos of [0,7.75,15.25,22.5,28.5,33]) {
+      for(const pos of [0,6.75,13.5,19.5,26.25,33,39]) {
         await page.click('[data-cue="'+pos+'"]');
         await checkPlay(pos);
         await page.waitForFunction(t=>{
@@ -242,8 +244,8 @@ async function run() {
         await page.waitForTimeout(750);
         await page.screenshot({path:path.join(process.env.GLIDE_PREVIEW_DIR,'film-'+width+'.png')});
       }
-      await page.evaluate(()=>{document.querySelector('video').currentTime=38.25;});
-      await checkPlay(38.25);
+      await page.evaluate(()=>{document.querySelector('video').currentTime=46.25;});
+      await checkPlay(46.25);
       await page.waitForFunction(()=>document.querySelector('video').textTracks[0]
         .activeCues?.[0]?.text.includes('github.com/BinInk/Glide'));
       await page.keyboard.press('Escape');
@@ -257,13 +259,13 @@ async function run() {
         assert.equal(await page.getAttribute('#zoom','href'),src);
         assert.equal(await page.locator('.scenes [open]').count(),1);
       }
-      for(const [name,start] of [['会议',15.25],['新建文件',22.5]]){
+      for(const [name,start] of [['会议',19.5],['新建文件',26.25]]){
         await page.click('.cue-list a[data-play="'+start+'"]');
         await checkPlay(start);
         await page.click('.close');
       }
       await page.click('.scenes [data-picture=ink] a');
-      await checkPlay(28.5);
+      await checkPlay(33);
       await page.click('.close');
       if(!file)assert.equal(await page.isVisible('#download'),false);
       if(file && hasLocal) {
