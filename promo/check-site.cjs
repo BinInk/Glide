@@ -39,7 +39,7 @@ async function run() {
     const published = process.argv.includes('--public');
     if(!published) await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
     const url = published ? 'https://binink.github.io/Glide/' : 'http://127.0.0.1:' + server.address().port + '/Glide/';
-    const hasLocal = fs.existsSync(path.join(site,'../build/Glide-0.12.1.png'));
+    const hasLocal = fs.existsSync(path.join(site,'../build/Glide-0.13.0.png'));
     const local = pathToFileURL(path.join(site,'index.html')).href+(hasLocal?'?local=1':'');
     for (const [width,height,dark,file] of [[1440,930,false,false],[390,844,false,false],
       [1024,768,true,false],[768,960,true,false],[320,690,true,false],[1280,800,false,true]]) {
@@ -72,7 +72,7 @@ async function run() {
           await page.screenshot({path:path.join(process.env.GLIDE_PREVIEW_DIR,tag+'-'+width+'.png')});
         }
       };
-      const dmgURL='https://github.com/BinInk/Glide/releases/download/v0.12.1/Glide-0.12.1-arm64.dmg';
+      const dmgURL='https://github.com/BinInk/Glide/releases/download/v0.13.0/Glide-0.13.0-arm64.dmg';
       if(!file || !hasLocal) {
         assert.deepEqual(await page.locator('.get-app').evaluateAll(links=>links.map(a=>a.href)),[dmgURL,dmgURL]);
         assert.equal(await page.locator('.versions a').first().getAttribute('href'),dmgURL+'.sha256');
@@ -89,6 +89,42 @@ async function run() {
       if(width===1440 && process.env.GLIDE_PREVIEW_DIR){
         await page.screenshot({fullPage:true,path:path.join(process.env.GLIDE_PREVIEW_DIR,'site-long.png')});
       }
+      const extURL='https://github.com/BinInk/Glide/releases/download/v0.13.0/GlideTranslate-0.13.0.zip';
+      assert.deepEqual(await page.locator('.extension-link').evaluateAll(nodes=>nodes.map(n=>n.href)),[extURL,extURL]);
+      assert.equal(await page.getAttribute('#extension-sha','href'),extURL+'.sha256');
+      await page.click('.try-link');
+      await page.waitForFunction(()=>Math.abs(document.getElementById('translate').getBoundingClientRect().top-10)<2);
+      assert.equal(await page.textContent('#meaning'),'东码头');
+      if(process.env.GLIDE_PREVIEW_DIR)await page.locator('#translate').screenshot({path:path.join(process.env.GLIDE_PREVIEW_DIR,'translation-'+width+'.png')});
+      await page.click('#next-word');assert.equal(await page.textContent('#picked'),'at');
+      await page.click('#prior-word');assert.equal(await page.textContent('#meaning'),'码头');
+      const words=page.locator('#passage .english span');
+      await words.nth(12).click();assert.equal(await page.textContent('#meaning'),'路线');
+      await page.click('#copy-meaning');assert.equal(await page.evaluate(()=>window.saved),'路线');
+      if(width>=1024){
+        await page.locator("#translate").evaluate(el=>el.scrollIntoView({behavior:"instant",block:"start"}));
+        const a=await words.nth(8).boundingBox(),b=await words.nth(9).boundingBox();
+        await page.mouse.move(a.x+2,a.y+a.height/2);await page.mouse.down();
+        await page.mouse.move(b.x+b.width-4,b.y+b.height/2,{steps:15});await page.mouse.up();
+        assert.equal(await page.textContent('#meaning'),'周六早上');
+      }
+      for(const mode of ['both','only','original','word']){
+        await page.click('#read-switch [data-view='+mode+']');
+        assert.equal(await page.locator('.english').first().isVisible(),mode!=='only');
+        assert.equal(await page.locator('.chinese').first().isVisible(),['both','only'].includes(mode));
+      }
+      await page.click('#try-own');
+      assert(await page.locator('#local-try').isVisible());
+      if(await page.locator('#try-input').isEnabled()){
+        await page.fill('#try-input','Close without saving this test.');
+        await page.selectOption('#try-to','en');
+        assert(await page.locator('#begin-try').isDisabled());
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(()=>!document.querySelector('#local-try').open&&!document.querySelector('#try-input').value);
+      await page.click('#copy-extensions');
+      assert.equal(await page.evaluate(()=>window.saved),'chrome://extensions');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       assert.equal(await page.locator('[data-scene]').count(),4);
       await page.locator('.keyboard img').evaluate(img=>img.decode());
       for(const name of ['clip','jot','shot']){
@@ -211,7 +247,7 @@ async function run() {
       await page.waitForFunction(()=>document.querySelector('video').textTracks[0]
         .activeCues?.[0]?.text.includes('github.com/BinInk/Glide'));
       await page.keyboard.press('Escape');
-      await page.waitForFunction(()=>!document.querySelector('dialog').open && document.querySelector('video').paused);
+      await page.waitForFunction(()=>!document.querySelector('#film').open && document.querySelector('video').paused);
       assert.equal(await page.evaluate(()=>document.activeElement.className.includes('play')),true);
       for (const picture of ['scroll','paste','quick','today','ink']) {
         await page.click('[data-picture='+picture+'] summary');
@@ -233,9 +269,9 @@ async function run() {
       if(file && hasLocal) {
         assert.equal(await page.isVisible('#download'),true);
         const [dmg] = await Promise.all([page.waitForEvent('download'),page.click('#download')]);
-        assert.equal(dmg.suggestedFilename(),'Glide-0.12.1.dmg');
+        assert.equal(dmg.suggestedFilename(),'Glide-0.13.0.dmg');
         const bytes=fs.readFileSync(await dmg.path());
-        assert.ok(bytes.equals(fs.readFileSync(path.join(site,'../build/Glide-0.12.1.dmg'))));
+        assert.ok(bytes.equals(fs.readFileSync(path.join(site,'../build/Glide-0.13.0.dmg'))));
         const [checksum]=await Promise.all([page.waitForEvent('popup'),page.click('#digest')]);
         await checksum.waitForLoadState('domcontentloaded');
         assert.equal((await checksum.innerText('body')).trim().split(/\s+/)[0],

@@ -2,24 +2,24 @@
 
 一个常驻菜单栏的 macOS 工具箱。按快捷键截一张图、找回刚才复制的内容，或者记下一件事。关掉工作台，快捷键仍然可用。
 
-**0.13.0 开发预览** · [划词翻译](docs/usage.md) · [Chrome 双语扩展](Browser/README.md) · 首次按需下载语言包，无需 API Key。
+[试用划词与网页翻译](https://binink.github.io/Glide/#translate) · [下载 Chrome 扩展 ZIP](https://github.com/BinInk/Glide/releases/download/v0.13.0/GlideTranslate-0.13.0.zip) · [扩展安装说明](Browser/README.md) · [检查 ZIP 校验值](https://github.com/BinInk/Glide/releases/download/v0.13.0/GlideTranslate-0.13.0.zip.sha256)
 
-**已发布的 Glide 0.12.1** · macOS 14+ · Swift / AppKit / SwiftUI · [Apache-2.0](LICENSE)
+**Glide 0.13.0 预览版** · macOS 14+ · Swift / AppKit / SwiftUI · [Apache-2.0](LICENSE)
 
-[下载 Mac 测试版 DMG](https://github.com/BinInk/Glide/releases/download/v0.12.1/Glide-0.12.1-arm64.dmg) · [官网与在线体验](https://binink.github.io/Glide/) · [40 秒演示视频](https://binink.github.io/Glide/#movie) · [发行说明](https://github.com/BinInk/Glide/releases/tag/v0.12.1) · [源码 ZIP](https://github.com/BinInk/Glide/archive/refs/tags/v0.12.1.zip)
+[下载 Mac 测试版 DMG](https://github.com/BinInk/Glide/releases/download/v0.13.0/Glide-0.13.0-arm64.dmg) · [官网与在线体验](https://binink.github.io/Glide/) · [40 秒演示视频](https://binink.github.io/Glide/#movie) · [发行说明](https://github.com/BinInk/Glide/releases/tag/v0.13.0) · [源码 ZIP](https://github.com/BinInk/Glide/archive/refs/tags/v0.13.0.zip)
 
 安装包适用于 Apple Silicon 和 macOS 14 或更新版本。打开 DMG，把 Glide 拖到「应用程序」。公开测试包使用 ad hoc 临时签名，未经 Apple 公证，系统可能会拦截首次启动。更新时可能需要重新授权。若本机已使用固定开发签名，请继续按原签名方式构建更新。参阅 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。
 
 <details>
-<summary>核对 0.12.1 安装包</summary>
+<summary>核对 0.13.0 安装包</summary>
 
-[下载校验文件](https://github.com/BinInk/Glide/releases/download/v0.12.1/Glide-0.12.1-arm64.dmg.sha256)，保存在 DMG 同一目录，在该目录运行以下命令。
+[下载校验文件](https://github.com/BinInk/Glide/releases/download/v0.13.0/Glide-0.13.0-arm64.dmg.sha256)，保存在 DMG 同一目录，在该目录运行以下命令。
 
 ```sh
-shasum -a 256 -c Glide-0.12.1-arm64.dmg.sha256
+shasum -a 256 -c Glide-0.13.0-arm64.dmg.sha256
 ```
 
-SHA-256 为 `01e47a16a18b2bdfc13ad001b2ae7ce1138a91c04f286ef3bbd037f6e64d9f6b`。
+SHA-256 为 `6e4925d4c4bd57d680e731ae76897e7dce46714d36a7dcdfb5e86057e2acf993`。
 
 </details>
 
@@ -27,6 +27,12 @@ SHA-256 为 `01e47a16a18b2bdfc13ad001b2ae7ce1138a91c04f286ef3bbd037f6e64d9f6b`�
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">
   <img src="docs/images/home-light.png" width="940" alt="Glide 工作台，左侧为工具，右侧有待办、月历、常用文件和最近结果">
 </picture>
+
+## 划词和网页翻译
+
+在「使用偏好 → 更多快捷键」启用 ⇧⌘D，选中文字后呼出工具栏，按 1 翻译。也可以开启「打开划词工具时直接翻译」。macOS 15 起内嵌显示，14.4 至 14.x 使用系统翻译弹窗。
+
+桌面 Chrome 138+ 可以单独使用扩展，按 ⌥A 在原文和译文之间切换。Mac 与 Chrome 各自按需下载语言包，无需填写密钥。详见[使用指南](docs/usage.md)。
 
 ## 从快捷键开始
 

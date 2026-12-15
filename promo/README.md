@@ -8,6 +8,12 @@
 
 [website/](../website/) 是完整静态站点，直接打开 `website/index.html` 即可预览。站点使用相对路径、自带图片、系统字体和浏览器原生播放器，无需应用服务器、数据库或构建步骤。无统计脚本。视频由访客点击后加载。首页可点 X、V、L 键帽切换截图、剪贴板和待办，点黑色 Glide 键播放短片。在线体验区支持在湖景上拖动选区、调整范围、画框调整颜色与线宽、添加文字和遮挡、撤销及保存 PNG，也可切换长图、剪贴板和随手记。练习只使用示例数据，不读取系统剪贴板、屏幕、文件或日历。待办和速记只在当前页面存在。原生界面区里的「看演示」可从指定章节播放。
 
+## [划词与整页翻译](https://binink.github.io/Glide/#translate)
+
+点按单词、拖动选文或按前后词按钮，示例显示词义。没有预设词义的片段会显示所在整句的释义。支持双语、仅译文与原文切换。「试译自己的文字」使用浏览器自带的 Translator 接口，点击后检查语言包，需要下载时另行确认。关闭窗口后丢弃输入、结果并取消未完成请求。没有访客内容采集或远程翻译后备服务。
+
+维护时同步检查 #chrome 中的扩展 ZIP、校验值和使用指南，保留 #translate 作为稳定入口。检查脚本包含点词、拖选短语、复制、模式切换、关闭试译和版本链接。真实试译需另用支持内置翻译并已准备好语言包的 Chrome 验证。
+
 ## 产品短片《刚才复制的，还在》
 
 一场周末骑行从群聊开始。地点被新的复制内容顶掉，回完消息又忘了刚才要做什么，临时还要开个碰头会。首屏下载按钮旁可直接播放，视频区可跳到以下六个章节。
@@ -31,9 +37,9 @@
 
 ## 通过 GitHub Pages 发布
 
-官网 [binink.github.io/Glide/](https://binink.github.io/Glide/) 使用 [gh-pages 分支](https://github.com/BinInk/Glide/tree/gh-pages) 根目录。第一次发布的提交为 [fff0c63](https://github.com/BinInk/Glide/commit/fff0c63a93226d4ffc0f5f60a7926e2ebcc99915)。GitHub 仓库 About 已链接至官网。公开源码与站内演示均为 0.12.1。修改 main 不会自动发布站点。[pages.yml](pages.yml) 是未启用的备选模板。
+官网 [binink.github.io/Glide/](https://binink.github.io/Glide/) 使用 [gh-pages 分支](https://github.com/BinInk/Glide/tree/gh-pages) 根目录。第一次发布的提交为 [fff0c63](https://github.com/BinInk/Glide/commit/fff0c63a93226d4ffc0f5f60a7926e2ebcc99915)。GitHub 仓库 About 已链接至官网。首页下载指向 0.13.0 的 Mac 预览版和独立 Chrome 扩展。修改 main 不会自动发布站点。[pages.yml](pages.yml) 是未启用的备选模板。
 
-更新网站时，先在项目根目录运行 \`node promo/check-site.cjs\`，然后在单独的 gh-pages 检出目录更新对应文件，保留根目录的 \`.nojekyll\`。仅同步 website 中的 index.html、glide.svg、site.css、site.js、playground.js 和 media 下的图片、MP4、VTT。offline-lake.js 只在双击本地文件时使用。发布前检查变更列表，勿上传 build、本机 DMG 或未审查的桌面截图。推送 gh-pages 后，用 \`node promo/check-site.cjs --public\` 对正式地址复验。测试使用 Playwright 与 Chrome。
+更新网站时，先在项目根目录运行 \`node promo/check-site.cjs\`，然后在单独的 gh-pages 检出目录更新对应文件，保留根目录的 \`.nojekyll\`。仅同步 website 中的 index.html、glide.svg、site.css、site.js、playground.js、translation.css、translation.js 和 media 下的图片、MP4、VTT。offline-lake.js 只在双击本地文件时使用。发布前检查变更列表，勿上传 build、本机 DMG 或未审查的桌面截图。推送 gh-pages 后，用 \`node promo/check-site.cjs --public\` 对正式地址复验。测试使用 Playwright 与 Chrome。
 
 若仓库更名或改用自定义域名，记得同步仓库 About、canonical、分享封面、源码链接、影片片尾、字幕和检查脚本。
 
